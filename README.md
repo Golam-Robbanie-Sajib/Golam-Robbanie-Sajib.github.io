@@ -1,134 +1,57 @@
-# Golam Robbanie - Portfolio Website
+# grsajib.dev
 
-A clean, professional, multi-page portfolio website showcasing AI engineering experience, projects, and skills.
+Personal site of Golam Robbanie Sajib, AI engineer. Plain HTML, CSS and JavaScript: no framework, no build step, no third-party requests.
 
-## 🚀 Quick Setup
+## What is where
 
-### Adding Your Profile Picture
+| Path | What it is |
+| --- | --- |
+| `index.html` | The whole site. Edit copy here. |
+| `assets/css/site.css` | Styles. Colours, type and spacing are CSS variables at the top; the dark theme overrides the colour variables. |
+| `assets/js/site.js` | Theme switch, the Speech / Language / Systems panel, and play-when-visible for the tile videos. |
+| `assets/fonts/` | GRS Signal (custom, drawn for this site) and Instrument Sans (SIL Open Font License, licence included). |
+| `assets/video/` | The five result-tile loops as WebM and MP4, each with a poster frame. |
+| `assets/img/` | Portrait and the link-preview image (`og.png`, 1200 by 630). |
+| `resume.pdf` | Linked from the About section. Replace the file to update it. |
+| `404.html`, `projects.html`, `experience.html`, `education.html`, `contact.html` | Not-found page, and redirects from the old site's pages. |
+| `CNAME` | Tells GitHub Pages the site lives at `grsajib.dev`. |
+| `tools/` | Sources for the typeface and the animations. Not needed to run the site. |
 
-1. Take or choose a professional headshot photo
-2. Rename it to `profile.jpg`
-3. Place it in the root directory of this repository
-4. Recommended size: 400x400px or larger (square format works best)
-5. The image will automatically appear in a circular frame on the homepage
+## Editing
 
-### Adding Your Resume
+- **Copy**: change the text in `index.html`. Each project is one `<article class="row">`.
+- **A project under NDA**: keep the product name, the client and the stack out of it. Describe the problem, your part and what you can say about the result.
+- **Colours**: change the variables in `:root` and `[data-theme="dark"]` in `site.css`. The tile videos have their colours baked in, so re-render them if the palette changes.
+- **Preview locally**: `python3 -m http.server` in this folder, then open `http://localhost:8000`.
 
-1. Export your resume as a PDF file
-2. Rename it to `resume.pdf`
-3. Place it in the root directory
-4. The download button on the homepage will now work
+## Going live on grsajib.dev
 
-### Customizing Favicon
+Do these in order, so the site is never unreachable.
 
-The favicon (browser tab icon) is already created with your initials "GR". It will automatically appear in browser tabs.
+1. At the domain registrar, add DNS records for `grsajib.dev`:
+   - four `A` records for host `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - one `CNAME` record for host `www` pointing to `golam-robbanie-sajib.github.io`
+2. Wait until `grsajib.dev` resolves to those addresses.
+3. Merge this branch into `main`. The `CNAME` file sets the custom domain.
+4. In the repository, open Settings, then Pages. Check that the custom domain reads `grsajib.dev`, wait for the certificate, and tick **Enforce HTTPS**. A `.dev` domain only works over HTTPS.
 
-## 📤 How to Deploy & Share
+## Behaviour worth knowing
 
-### Step 1: Merge to Main Branch
+- The theme follows the visitor's system setting until they use the switch; their choice is then remembered on their device.
+- The hero panel advances by itself until someone touches it. The tile videos play only while visible.
+- With Reduce Motion switched on, nothing moves: the panel stays on Speech and the videos show their poster frame.
+- Without JavaScript the page still reads in full; the three panel views are shown one under another.
+- A Content-Security-Policy in each page allows only this site's own files. If you add an outside script, font or image host, add it there too.
 
-```bash
-# Switch to main branch
-git checkout main
+## Regenerating the typeface and the animations
 
-# Merge your feature branch
-git merge claude/setup-latex-document-01ECgoJyVxUCbKS7qA5mr1J9
-
-# Push to GitHub
-git push origin main
+```sh
+pip install fonttools brotli shapely cairocffi
+python3 tools/build_font.py tools/out          # GRSSignal-Regular/Bold .ttf and .woff2
+python3 tools/anim.py preview /tmp/stills      # three stills per animation, to check a change
+python3 tools/anim.py render assets/video      # needs ffmpeg
 ```
 
-### Step 2: Enable GitHub Pages
+## Rights
 
-1. Go to your repository on GitHub: `https://github.com/Golam-Robbanie-Sajib/Golam-Robbanie-Sajib.github.io`
-2. Click on **Settings** (top right)
-3. Scroll down to **Pages** in the left sidebar
-4. Under **Source**, select **Deploy from a branch**
-5. Select **main** branch and **/ (root)** folder
-6. Click **Save**
-
-### Step 3: Access Your Live Website
-
-After 2-3 minutes, your site will be live at:
-**https://golam-robbanie-sajib.github.io/**
-
-## 🔗 How to Share Your Portfolio
-
-Share this URL with anyone:
-```
-https://golam-robbanie-sajib.github.io/
-```
-
-**Where to share:**
-- LinkedIn profile (add to Featured or About section)
-- Resume/CV (add as a link)
-- Email signatures
-- Job applications
-- Networking events
-- Social media profiles
-
-## 🎨 Portfolio Features
-
-- ✅ Multi-page architecture (About, Experience, Projects, Education, Contact)
-- ✅ Minimal monochrome color scheme
-- ✅ Modern icons (Remix Icon)
-- ✅ Fully responsive (mobile-friendly)
-- ✅ Profile picture section
-- ✅ Resume download button
-- ✅ Social media meta tags (nice previews when shared)
-- ✅ Custom favicon with initials
-
-## 🛠️ Local Development
-
-To view locally:
-
-```bash
-# Navigate to project directory
-cd Golam-Robbanie-Sajib.github.io
-
-# Start local server
-python3 -m http.server 8000
-
-# Open browser to http://localhost:8000
-```
-
-## 📝 Updating Content
-
-All content is in HTML files:
-- `index.html` - Home/About page
-- `experience.html` - Work experience
-- `projects.html` - Projects portfolio
-- `education.html` - Academic background
-- `contact.html` - Contact information
-
-Styling is in `style.css`
-
-## 🎯 SEO & Social Sharing
-
-The site includes Open Graph and Twitter Card meta tags for beautiful previews when shared on:
-- LinkedIn
-- Twitter/X
-- Facebook
-- Slack
-- Discord
-- Email
-
-## 📊 Additional Improvements You Can Make
-
-1. **Analytics**: Add Google Analytics to track visitors
-2. **Blog**: Create a blog section for technical articles
-3. **Testimonials**: Add a testimonials/recommendations section
-4. **Animations**: Add scroll animations with libraries like AOS
-5. **Dark Mode**: Add a toggle for dark/light theme
-6. **More Projects**: Add more portfolio items as you complete them
-7. **Certifications**: Create a dedicated certifications page
-8. **Newsletter**: Add email signup form
-
-## 📞 Support
-
-If you need to update anything, just edit the HTML/CSS files and commit + push the changes.
-
----
-
-**Built with:** HTML, CSS, JavaScript, Remix Icons
-**Hosted on:** GitHub Pages
+Site content, the GRS Signal typeface and the animations: © Golam Robbanie Sajib, all rights reserved. Instrument Sans is licensed under the SIL Open Font License 1.1.
