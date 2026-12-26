@@ -170,12 +170,12 @@ def human(t):
                 x += wd + 10; k += 1
     g.rect(64, cy, cwid, ch, WHITE, e(p(t, 5.35, 5.9)), r=22)      # a fresh sheet for the next loop
     opened = e(p(t, 3.0, 3.4)) * (1 - e(p(t, 5.0, 5.5)))
-    g.rect(443, 122, 14, (cy + ch - 122) * (1 - opened), mix(INK, WHITE, bump))   # the gate
-    person(g, 450, 26 - 4 * bump, 1.0)                             # the person who decides
+    g.rect(443, 142, 14, (cy + ch - 142) * (1 - opened), mix(INK, WHITE, bump))   # the gate
+    person(g, 450, 14 - 3 * bump, 1.34)                            # the person who decides
     pop = eo(p(t, 2.45, 2.8)); gone = 1 - e(p(t, 5.0, 5.4))
     if pop > 0 and gone > 0:                                       # their approval
-        g.circle(512, 50, 21 * (0.6 + 0.4 * pop), WHITE, pop * gone)
-        g.line([(502, 51), (509, 58), (523, 42)], INK, 6, pop * gone, e(p(t, 2.6, 2.95)))
+        g.circle(528, 44, 25 * (0.6 + 0.4 * pop), WHITE, pop * gone)
+        g.line([(516, 45), (525, 54), (541, 34)], INK, 7, pop * gone, e(p(t, 2.6, 2.95)))
     return g
 
 
