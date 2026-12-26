@@ -1,4 +1,4 @@
-/* grsajib.dev — theme, the three-signal panel, tile videos. No dependencies. */
+/* grsajib.dev — theme, the three-signal panel, the selected-work stage. No dependencies. */
 (function () {
   "use strict";
   var root = document.documentElement;
@@ -87,33 +87,47 @@
     start();
   }
 
-  /* ---- tile videos: play in view, never under reduced motion ------------ */
-  var videos = Array.prototype.slice.call(document.querySelectorAll("video[data-loop]"));
-  if (videos.length) {
-    var visible = new Set();
-    var sync = function () {
-      videos.forEach(function (v) {
-        if (visible.has(v) && !reduce.matches && !document.hidden) {
-          if (v.preload === "none") v.preload = "auto";
-          var p = v.play();
-          if (p && p.catch) p.catch(function () { /* autoplay refused: the poster stays */ });
-        } else if (!v.paused) {
-          v.pause();
-        }
-      });
+  /* ---- selected work: one stage, moved by swipe, index, arrows or keys --- */
+  var deck = document.querySelector("[data-deck]");
+  if (deck) {
+    var track = deck.querySelector(".deck__track");
+    var cases = Array.prototype.slice.call(track.children);
+    var dtabs = Array.prototype.slice.call(deck.querySelectorAll(".deck__tab"));
+    var prevBtn = deck.querySelector(".deck__prev"), nextBtn = deck.querySelector(".deck__next"), count = deck.querySelector(".deck__count");
+    var at = -1, queued = false;
+    var leftOf = function (i) { return cases[i].offsetLeft - cases[0].offsetLeft; };
+    var mark = function (i) {
+      if (i === at) return;
+      at = i;
+      dtabs.forEach(function (b, k) { b.setAttribute("aria-current", k === i ? "true" : "false"); });
+      prevBtn.disabled = i === 0;
+      nextBtn.disabled = i === cases.length - 1;
+      count.textContent = (i + 1) + " of " + cases.length;
     };
-    if ("IntersectionObserver" in window) {
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) { if (en.isIntersecting) visible.add(en.target); else visible.delete(en.target); });
-        sync();
-      }, { rootMargin: "120px 0px", threshold: 0.15 });
-      videos.forEach(function (v) { io.observe(v); });
-    } else {
-      videos.forEach(function (v) { visible.add(v); });
-      sync();
-    }
-    document.addEventListener("visibilitychange", sync);
-    if (reduce.addEventListener) reduce.addEventListener("change", sync);
+    var go = function (i) {
+      i = Math.max(0, Math.min(cases.length - 1, i));
+      track.scrollTo({ left: leftOf(i), behavior: reduce.matches ? "auto" : "smooth" });
+    };
+    var nearest = function () {
+      queued = false;
+      var x = track.scrollLeft, best = 0, gap = Infinity;
+      if (x >= track.scrollWidth - track.clientWidth - 2) best = cases.length - 1;      /* hard against the end */
+      else cases.forEach(function (c, k) { var d = Math.abs(leftOf(k) - x); if (d < gap) { gap = d; best = k; } });
+      mark(best);
+    };
+    track.addEventListener("scroll", function () {
+      if (!queued) { queued = true; window.requestAnimationFrame(nearest); }
+    }, { passive: true });
+    dtabs.forEach(function (b, k) { b.addEventListener("click", function () { go(k); }); });
+    prevBtn.addEventListener("click", function () { go(at - 1); });
+    nextBtn.addEventListener("click", function () { go(at + 1); });
+    track.addEventListener("keydown", function (ev) {
+      if (ev.target !== track) return;
+      if (ev.key === "ArrowRight") { ev.preventDefault(); go(at + 1); }
+      else if (ev.key === "ArrowLeft") { ev.preventDefault(); go(at - 1); }
+    });
+    window.addEventListener("resize", nearest);
+    nearest();
   }
 
   /* ---- footer year ------------------------------------------------------ */
