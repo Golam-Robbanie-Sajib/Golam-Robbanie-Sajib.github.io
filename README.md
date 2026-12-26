@@ -14,7 +14,8 @@ Personal site of Golam Robbanie Sajib, AI engineer. Plain HTML, CSS and JavaScri
 | `assets/img/` | Portrait and the link-preview image (`og.png`, 1200 by 630). |
 | `resume.pdf` | Linked from the About section. Replace the file to update it. |
 | `404.html`, `projects.html`, `experience.html`, `education.html`, `contact.html` | Not-found page, and redirects from the old site's pages. |
-| `CNAME` | Tells GitHub Pages the site lives at `grsajib.dev`. |
+| `vercel.json` | Security headers Vercel sends with every page. |
+| `.vercelignore` | Keeps this README and `tools/` out of the deployed site. |
 | `tools/` | Sources for the typeface and the animations. Not needed to run the site. |
 
 ## Editing
@@ -26,14 +27,16 @@ Personal site of Golam Robbanie Sajib, AI engineer. Plain HTML, CSS and JavaScri
 
 ## Going live on grsajib.dev
 
-Do these in order, so the site is never unreachable.
+The site is hosted on Vercel. There is no build step: Vercel serves this folder as it is.
 
-1. At the domain registrar, add DNS records for `grsajib.dev`:
-   - four `A` records for host `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-   - one `CNAME` record for host `www` pointing to `golam-robbanie-sajib.github.io`
-2. Wait until `grsajib.dev` resolves to those addresses.
-3. Merge this branch into `main`. The `CNAME` file sets the custom domain.
-4. In the repository, open Settings, then Pages. Check that the custom domain reads `grsajib.dev`, wait for the certificate, and tick **Enforce HTTPS**. A `.dev` domain only works over HTTPS.
+1. In Vercel, create a project from this repository. Its production branch is `main`, so the site goes live when this branch is merged into `main`.
+2. In the project's Settings, then Domains, add `grsajib.dev` and `www.grsajib.dev`, and set `www` to redirect to `grsajib.dev`.
+3. At the domain registrar, add the records Vercel shows on that page. At the time of writing they are:
+   - one `A` record for host `@`: `76.76.21.21`
+   - one `CNAME` record for host `www` pointing to `cname.vercel-dns.com`
+4. Vercel issues the HTTPS certificate once the records resolve. A `.dev` domain only works over HTTPS.
+
+Leave the registrar's `MX` and `TXT` records alone: they forward mail for `me@grsajib.dev`.
 
 ## Behaviour worth knowing
 
