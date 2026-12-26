@@ -130,6 +130,23 @@
     nearest();
   }
 
+  /* ---- the frame strip at the left edge fills as the page is read -------- */
+  var rail = document.querySelector(".rail");
+  if (rail) {
+    var cells = Array.prototype.slice.call(rail.children), railQueued = false, railAt = -1;
+    var fill = function () {
+      railQueued = false;
+      var span = document.documentElement.scrollHeight - window.innerHeight;
+      var n = span > 0 ? Math.round(Math.min(1, window.scrollY / span) * (cells.length - 1)) : 0;
+      if (n === railAt) return;
+      railAt = n;
+      cells.forEach(function (c, k) { c.className = k < n ? "on" : k === n ? "at" : ""; });
+    };
+    window.addEventListener("scroll", function () { if (!railQueued) { railQueued = true; window.requestAnimationFrame(fill); } }, { passive: true });
+    window.addEventListener("resize", fill);
+    fill();
+  }
+
   /* ---- footer year ------------------------------------------------------ */
   var y = document.getElementById("year");
   if (y) y.textContent = String(new Date().getFullYear());
