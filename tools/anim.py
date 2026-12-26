@@ -1,6 +1,6 @@
 """Looping result-tile animations for grsajib.dev. 900x600, 30 fps, 6 s, seamless.
 Needs: pip install cairocffi fonttools, ffmpeg on PATH, and the fonts from build_font.py in tools/out.
-Usage: python3 tools/anim.py preview <outdir>   (three stills per scene)
+Usage: python3 tools/anim.py preview <outdir>   (stills per scene)
        python3 tools/anim.py render <outdir>    (mp4 + webm + animated webp + poster per scene)
 """
 import math, os, subprocess, sys
@@ -134,41 +134,48 @@ def platforms(t):
     return g
 
 
-ROWS = [[70, 44, 90], [52, 110, 40], [86, 60, 48], [40, 96, 56], [120, 50]]
+ROWS = [[70, 44, 90], [52, 110, 40], [86, 60, 48], [40, 96, 56]]
 CITED = {(1, 1), (3, 1)}
+
+
+def person(g, cx, top, k=1.0, col=INK):
+    """A reviewer: head and flat-cut shoulders, 88 wide and 92 tall at k=1, centred on cx."""
+    c = g.c; g.src(col)
+    r = 25 * k
+    c.arc(cx, top + r, r, 0, 2 * math.pi); c.fill()
+    w, h, rr, y0 = 88 * k, 36 * k, 26 * k, top + 56 * k
+    c.new_sub_path()
+    c.move_to(cx - w / 2, y0 + h); c.line_to(cx - w / 2, y0 + rr)
+    c.arc(cx - w / 2 + rr, y0 + rr, rr, math.pi, 1.5 * math.pi)
+    c.arc(cx + w / 2 - rr, y0 + rr, rr, 1.5 * math.pi, 2 * math.pi)
+    c.line_to(cx + w / 2, y0 + h); c.close_path(); c.fill()
 
 
 def human(t):
     g = G(CURRENT)
-    cy, ch, cwid = 88, 204, 300
+    cy, ch, cwid = 140, 152, 300
     g.outline(536, cy, cwid, ch, INK, 3, 0.32, r=22)              # where approved work goes
-    bump = math.sin(math.pi * p(t, 1.8, 2.4)) if 1.8 < t < 2.4 else 0
-    slide = e(p(t, 3.6, 4.6))
+    bump = math.sin(math.pi * p(t, 1.5, 2.1)) if 1.5 < t < 2.1 else 0
+    slide = e(p(t, 3.5, 4.5))
     out = e(p(t, 4.8, 5.3))
     cx = 64 + 30 * bump + 472 * slide
-    # the outgoing card
-    if out < 1:
+    if out < 1:                                                    # the drafted message
         g.rect(cx, cy, cwid, ch, WHITE, 1 - out, r=22)
         k = 0
         for ri, row in enumerate(ROWS):
             x = cx + 28
             for ti, wd in enumerate(row):
-                grow = eo(p(t, 0.15 + k * 0.11, 0.15 + k * 0.11 + 0.14))
-                g.rect(x, cy + 30 + ri * 32, wd * grow, 18, SIGNAL if (ri, ti) in CITED else INK, 1 - out)
+                grow = eo(p(t, 0.12 + k * 0.11, 0.12 + k * 0.11 + 0.14))
+                g.rect(x, cy + 27 + ri * 28, wd * grow, 16, SIGNAL if (ri, ti) in CITED else INK, 1 - out)
                 x += wd + 10; k += 1
-        tick = e(p(t, 4.5, 4.8))
-        if tick > 0:
-            g.line([(cx + cwid - 62, cy + ch - 40), (cx + cwid - 50, cy + ch - 28), (cx + cwid - 28, cy + ch - 54)], CURRENT, 7, 1 - out, tick)
-    # a fresh empty card for the next loop
-    g.rect(64, cy, cwid, ch, WHITE, e(p(t, 5.35, 5.9)), r=22)
-    # the gate and the person
-    opened = e(p(t, 3.1, 3.5)) * (1 - e(p(t, 5.0, 5.5)))
-    gate_col = mix(INK, WHITE, bump)
-    g.rect(443, cy, 14, ch * (1 - opened), gate_col)
-    r = 31 + 5 * bump
-    g.circle(450, 50, r, INK)
-    chk = e(p(t, 2.55, 3.0)); gone = 1 - e(p(t, 5.0, 5.4))
-    g.line([(436, 51), (446, 61), (465, 40)], WHITE, 7, gone, chk)
+    g.rect(64, cy, cwid, ch, WHITE, e(p(t, 5.35, 5.9)), r=22)      # a fresh sheet for the next loop
+    opened = e(p(t, 3.0, 3.4)) * (1 - e(p(t, 5.0, 5.5)))
+    g.rect(443, 122, 14, (cy + ch - 122) * (1 - opened), mix(INK, WHITE, bump))   # the gate
+    person(g, 450, 26 - 4 * bump, 1.0)                             # the person who decides
+    pop = eo(p(t, 2.45, 2.8)); gone = 1 - e(p(t, 5.0, 5.4))
+    if pop > 0 and gone > 0:                                       # their approval
+        g.circle(512, 50, 21 * (0.6 + 0.4 * pop), WHITE, pop * gone)
+        g.line([(502, 51), (509, 58), (523, 42)], INK, 6, pop * gone, e(p(t, 2.6, 2.95)))
     return g
 
 
@@ -262,7 +269,7 @@ def dialects(t):
     return g
 
 
-SCENES = {"four-platforms": (platforms, 1.9, [1.2, 1.9, 4.2]), "human-in-the-loop": (human, 3.3, [1.5, 2.1, 4.2]),
+SCENES = {"four-platforms": (platforms, 1.9, [1.2, 1.9, 4.2]), "human-in-the-loop": (human, 3.2, [1.2, 1.8, 3.2, 4.1]),
           "under-500-ms": (latency, 4.6, [1.3, 2.6, 4.7]), "two-languages": (languages, 1.0, [0.0, 2.0, 4.1]),
           "dialect-routing": (dialects, 1.0, [1.0, 3.0, 5.0])}
 
