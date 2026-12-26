@@ -9,6 +9,7 @@ Personal site of Golam Robbanie Sajib, AI engineer. Plain HTML, CSS and JavaScri
 | `index.html` | The whole site. Edit copy here. |
 | `assets/css/site.css` | Styles. Colours, type and spacing are CSS variables at the top; the dark theme overrides the colour variables. |
 | `assets/js/site.js` | Theme switch, the Speech / Language / Systems panel, and the selected-work stage (swipe, index, arrows, keys). |
+| `assets/js/lenis.min.js` | Lenis 1.3, the smooth-scrolling library (MIT, licence beside it). Off when the visitor asks for reduced motion. |
 | `assets/js/tiles.js` | The five result-tile animations, drawn live as SVG. Each scene is a function of time; the page carries a still of each for when motion is off. |
 | `assets/fonts/` | GRS Signal (custom, drawn for this site) and Instrument Sans (SIL Open Font License, licence included). |
 | `assets/img/` | Portrait and the link-preview image (`og.png`, 1200 by 630). |

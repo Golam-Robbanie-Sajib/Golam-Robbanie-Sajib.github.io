@@ -147,6 +147,51 @@
     fill();
   }
 
+  /* ---- motion: smooth scrolling, sections that stack as layers, statements that fill in -- */
+  if (!reduce.matches) {
+    if (window.Lenis) { try { new window.Lenis({ autoRaf: true, anchors: true, allowNestedScroll: true }); } catch (err) { /* native scrolling still works */ } }
+    var pins = Array.prototype.slice.call(document.querySelectorAll(".pin"));
+    var says = Array.prototype.slice.call(document.querySelectorAll(".say h3"));
+    says.forEach(function (h) {
+      var words = h.textContent.split(" ");
+      h.textContent = "";
+      words.forEach(function (w, i) {
+        var sp = document.createElement("span");
+        sp.className = "w"; sp.textContent = w;
+        h.appendChild(sp);
+        if (i < words.length - 1) h.appendChild(document.createTextNode(" "));
+      });
+    });
+    var vh = window.innerHeight, motionQueued = false;
+    var measure = function () {
+      vh = window.innerHeight;
+      pins.forEach(function (p) { p.style.setProperty("--pin-top", Math.min(0, vh - p.offsetHeight) + "px"); });
+    };
+    var paint = function (all) {
+      motionQueued = false;
+      pins.forEach(function (p) {
+        var next = p.nextElementSibling;
+        if (!next) return;
+        var c = Math.max(0, Math.min(1, (vh - next.getBoundingClientRect().top) / vh)).toFixed(3);
+        if (p.dataset.cover !== c) { p.dataset.cover = c; p.style.setProperty("--cover", c); }
+      });
+      says.forEach(function (h) {
+        var r = h.getBoundingClientRect();
+        if (all !== true && (r.bottom < -80 || r.top > vh + 80)) return;
+        var q = (vh * 0.88 - r.top) / (vh * 0.4), ws = h.children, n = ws.length;
+        for (var i = 0; i < n; i++) ws[i].style.opacity = (0.24 + 0.76 * Math.max(0, Math.min(1, q * n - i))).toFixed(2);
+      });
+    };
+    if (pins.length) {
+      root.classList.add("js-stack");
+      measure();
+      if ("ResizeObserver" in window) { var ro = new ResizeObserver(function () { measure(); paint(true); }); pins.forEach(function (p) { ro.observe(p); }); }
+    }
+    window.addEventListener("scroll", function () { if (!motionQueued) { motionQueued = true; window.requestAnimationFrame(paint); } }, { passive: true });
+    window.addEventListener("resize", function () { measure(); paint(true); });
+    paint(true);
+  }
+
   /* ---- footer year ------------------------------------------------------ */
   var y = document.getElementById("year");
   if (y) y.textContent = String(new Date().getFullYear());

@@ -260,6 +260,20 @@ a:hover{color:var(--signal-deep)}
 /* small error page */
 .lost{min-height:70vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:28px}
 
+/* motion: sections stack as layers, the page behind eases back, statements fill in as they are read */
+html.lenis,html.lenis body{height:auto}
+html.lenis{scroll-behavior:auto}
+.lenis [data-lenis-prevent]{overscroll-behavior:contain}
+.band{--band-bg:#0A1038}
+[data-theme="dark"] .band{--band-bg:#151C47}
+.sheet{position:relative;background:var(--paper)}
+.js-stack .pin{position:sticky;top:var(--pin-top,0px)}
+.js-stack #sheet-a{z-index:1;border-radius:28px 28px 0 0;box-shadow:0 -1px 0 var(--line),0 -28px 60px rgba(10,16,56,.07);padding-bottom:calc(var(--sec) + 40px)}
+.js-stack .band{z-index:2;margin-top:0}
+.js-stack .band::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:220px;pointer-events:none;background:linear-gradient(180deg,rgba(10,16,56,0) 0%,rgba(31,63,255,.2) 50%,var(--band-bg) 100%)}
+.js-stack #sheet-b{z-index:3;border-radius:28px 28px 0 0}
+.js-stack .pin__in{transform-origin:50% calc(100% - 50vh);transform:scale(calc(1 - var(--cover,0) * .045));opacity:calc(1 - var(--cover,0) * .6)}
+.say h3 .w{transition:opacity .18s linear}
 @media (max-width:1160px){
   .split{display:block}
   .split__label{position:static;padding-bottom:28px;max-width:560px}
@@ -302,6 +316,9 @@ a:hover{color:var(--signal-deep)}
   .nav__end,.tabs,.tile__media,.mini,.deck__nav,.deck__foot{display:none}
   .deck__track{display:block;overflow:visible}
   .rail{display:none}
+  .js-stack .pin{position:static}
+  .js-stack .pin__in{transform:none;opacity:1}
+  .say h3 .w{opacity:1 !important}
   .case{margin-bottom:32px}
   body{background:#fff;color:#000}
   .contact{background:#fff;color:#000}
