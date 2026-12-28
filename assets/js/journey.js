@@ -112,6 +112,8 @@
 
     svg.textContent = "";
     svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("data-road", f(xr) + " " + f(w + 30));                    /* lets the hero's floating chips keep clear of the road */
+    document.dispatchEvent(new Event("journey:built"));
     add("path", { d: all, fill: "none", stroke: GRAVEL, "stroke-width": f(w + 30), "stroke-linecap": "round", pathLength: "1", "stroke-dasharray": ".3 .4 .3" });
     add("path", { d: all, fill: "none", stroke: GRASS, "stroke-width": f(w + 15), "stroke-linecap": "round" });
     add("path", { d: d, fill: "none", stroke: WHITE, "stroke-width": f(w + 3.2), "stroke-linecap": "round", "stroke-linejoin": "round" });
