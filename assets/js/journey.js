@@ -11,30 +11,33 @@
   var ASPHALT = "#454A5C", WHITE = "#FFFFFF", RED = "#E5383B", GRASS = "#36A56F", GRAVEL = "#E6DEC9", SIGNAL = "#1F3FFF", CURRENT = "#00C8F0";
 
   var CAR =
-    '<path d="M-40-58-60-38Q-72 48-60 158l16 36h88l16-36Q72 48 60-38L40-58Z" fill="#000" opacity=".3" transform="translate(8 10)"/>' +
-    '<rect x="-78" y="184" width="156" height="32" rx="5" fill="#F7F9FF"/><rect x="-74" y="171" width="148" height="14" rx="3" fill="#00C8F0"/>' +
-    '<rect x="-87" y="163" width="11" height="62" rx="3" fill="#F7F9FF"/><rect x="76" y="163" width="11" height="62" rx="3" fill="#F7F9FF"/>' +
+    '<defs><linearGradient id="jg-body" gradientUnits="userSpaceOnUse" x1="-62" y1="0" x2="62" y2="0"><stop offset="0" stop-color="#9AA8D2"/><stop offset=".22" stop-color="#EEF2FF"/><stop offset=".42" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#DCE3F6"/><stop offset="1" stop-color="#8E9CC8"/></linearGradient>' +
+    '<linearGradient id="jg-blue" gradientUnits="userSpaceOnUse" x1="-24" y1="0" x2="24" y2="0"><stop offset="0" stop-color="#1024A8"/><stop offset=".4" stop-color="#4A68FF"/><stop offset=".6" stop-color="#2F4DFF"/><stop offset="1" stop-color="#0E1F96"/></linearGradient>' +
+    '<linearGradient id="jg-tyre" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#030408"/><stop offset=".3" stop-color="#2B3042"/><stop offset=".46" stop-color="#565D78"/><stop offset=".66" stop-color="#1B1E2A"/><stop offset="1" stop-color="#030408"/></linearGradient>' +
+    '<linearGradient id="jg-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#B4BFE0"/></linearGradient>' +
+    '<radialGradient id="jg-helm" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#C8F4FF"/><stop offset=".45" stop-color="#00C8F0"/><stop offset="1" stop-color="#0079A0"/></radialGradient>' +
+    '<filter id="jg-soft" x="-40%" y="-20%" width="190%" height="150%"><feGaussianBlur stdDeviation="7"/></filter></defs>' +
+    '<g filter="url(#jg-soft)" opacity=".42" transform="translate(11 15)"><path d="M-40-66-60-46Q-72 40-60 150l16 36h88l16-36Q72 40 60-46L40-66Z"/><rect x="-98" y="-166" width="30" height="58" rx="10"/><rect x="68" y="-166" width="30" height="58" rx="10"/><rect x="-100" y="92" width="38" height="74" rx="12"/><rect x="62" y="92" width="38" height="74" rx="12"/><rect x="-86" y="170" width="172" height="48" rx="5"/><path d="M-94-184Q-58-214-12-218h24Q58-214 94-184v16Q58-194 12-198h-24Q-58-194-94-168Z"/><path d="M-8-236H8Q12-160 22-100l8 48h-60l8-48Q-12-160-8-236Z"/></g>' +
+    '<rect x="-78" y="184" width="156" height="32" rx="5" fill="url(#jg-wing)"/><rect x="-74" y="171" width="148" height="14" rx="3" fill="#00C8F0"/><rect x="-74" y="171" width="148" height="4" rx="2" fill="#7FE6FB"/>' +
+    '<rect x="-87" y="163" width="11" height="62" rx="3" fill="#F7F9FF"/><rect x="76" y="163" width="11" height="62" rx="3" fill="#C6CFEA"/>' +
     '<rect x="-87" y="212" width="11" height="13" rx="3" fill="#1F3FFF"/><rect x="76" y="212" width="11" height="13" rx="3" fill="#1F3FFF"/>' +
     '<path d="M-40-66-60-46Q-72 40-60 140l22 32h76l22-32Q72 40 60-46L40-66Z" fill="#0B0E1F"/>' +
     '<path d="M-20-140-70-146M-22-112l-48-16M20-140l50-6M22-112l48-16M-26 112l-40 8M-24 146l-42-6M26 112l40 8M24 146l42-6" stroke="#C6CFEA" stroke-width="5" stroke-linecap="round" fill="none"/>' +
-    '<rect x="-98" y="-166" width="30" height="58" rx="10" fill="#0A0C13"/><rect x="-93" y="-159" width="7" height="44" rx="3.5" fill="#4C5370"/>' +
-    '<rect x="68" y="-166" width="30" height="58" rx="10" fill="#0A0C13"/><rect x="86" y="-159" width="7" height="44" rx="3.5" fill="#4C5370"/>' +
-    '<rect x="-100" y="92" width="38" height="74" rx="12" fill="#0A0C13"/><rect x="-95" y="100" width="8" height="58" rx="4" fill="#4C5370"/>' +
-    '<rect x="62" y="92" width="38" height="74" rx="12" fill="#0A0C13"/><rect x="87" y="100" width="8" height="58" rx="4" fill="#4C5370"/>' +
-    '<path d="M-94-184Q-58-214-12-218h24Q58-214 94-184v16Q58-194 12-198h-24Q-58-194-94-168Z" fill="#F7F9FF"/>' +
+    '<rect x="-98" y="-166" width="30" height="58" rx="10" fill="url(#jg-tyre)"/><rect x="68" y="-166" width="30" height="58" rx="10" fill="url(#jg-tyre)"/>' +
+    '<rect x="-100" y="92" width="38" height="74" rx="12" fill="url(#jg-tyre)"/><rect x="62" y="92" width="38" height="74" rx="12" fill="url(#jg-tyre)"/>' +
+    '<path d="M-94-184Q-58-214-12-218h24Q58-214 94-184v16Q58-194 12-198h-24Q-58-194-94-168Z" fill="url(#jg-wing)"/>' +
     '<path d="M-90-170Q-56-190-18-192M90-170Q56-190 18-192" stroke="#00C8F0" stroke-width="5" fill="none" stroke-linecap="round"/>' +
-    '<rect x="-99" y="-197" width="8" height="40" rx="3" fill="#00C8F0"/><rect x="91" y="-197" width="8" height="40" rx="3" fill="#00C8F0"/>' +
-    '<path d="M-34-60-58-44Q-66 10-54 72-46 114-26 146h52Q46 114 54 72 66 10 58-44L34-60Z" fill="#F7F9FF"/>' +
-    '<path d="M-58-44Q-66 10-54 72-46 114-26 146h8Q-36 110-42 70-50 12-44-50Z" fill="#C6CFEA"/><path d="M58-44Q66 10 54 72 46 114 26 146h-8Q36 110 42 70 50 12 44-50Z" fill="#C6CFEA"/>' +
+    '<rect x="-99" y="-197" width="8" height="40" rx="3" fill="#00C8F0"/><rect x="91" y="-197" width="8" height="40" rx="3" fill="#0098BC"/>' +
+    '<path d="M-34-60-58-44Q-66 10-54 72-46 114-26 146h52Q46 114 54 72 66 10 58-44L34-60Z" fill="url(#jg-body)"/>' +
     '<path d="M-56-42-38-54-36-45-52-35Z" fill="#05070F"/><path d="M56-42 38-54 36-45 52-35Z" fill="#05070F"/>' +
-    '<path d="M-8-236H8Q12-160 22-100l8 48v72h-60v-72l8-48Q-12-160-8-236Z" fill="#F7F9FF"/><path d="M-8-236H8l1 15h-18Z" fill="#1F3FFF"/>' +
-    '<path d="M-24 14Q-14 96-7 170H7Q14 96 24 14Z" fill="#1F3FFF"/>' +
-    '<path d="M-3-221h6v149h-6Z" fill="#1F3FFF"/><path d="M-3 28h6v138h-6Z" fill="#00C8F0"/>' +
-    '<rect x="-45" y="-71" width="15" height="7" rx="2" fill="#F7F9FF"/><rect x="30" y="-71" width="15" height="7" rx="2" fill="#F7F9FF"/>' +
-    '<path d="M-16-62Q0-74 16-62l1 58Q0 10-17-4Z" fill="#05070F"/>' +
+    '<path d="M-8-236H8Q12-160 22-100l8 48v72h-60v-72l8-48Q-12-160-8-236Z" fill="url(#jg-body)"/><path d="M-8-236H8l1 15h-18Z" fill="#1F3FFF"/>' +
+    '<path d="M-24 14Q-14 96-7 170H7Q14 96 24 14Z" fill="url(#jg-blue)"/>' +
+    '<path d="M-3-221h6v149h-6Z" fill="#1F3FFF"/><path d="M-3 28h6v138h-6Z" fill="#00C8F0"/><path d="M-6-218h2v140h-2Z" fill="#FFFFFF" opacity=".7"/>' +
+    '<rect x="-45" y="-71" width="15" height="7" rx="2" fill="#F7F9FF"/><rect x="30" y="-71" width="15" height="7" rx="2" fill="#C6CFEA"/>' +
+    '<path d="M-16-62Q0-74 16-62l1 58Q0 10-17-4Z" fill="#05070F"/><path d="M-16-62Q0-74 16-62l.4 10Q0-64-16.4-52Z" fill="#000" opacity=".5"/>' +
     '<path d="M-12-10Q0-2 12-10l1 18Q0 16-13 8Z" fill="#0B0E1F"/>' +
-    '<circle cx="0" cy="-26" r="11.5" fill="#00C8F0"/><path d="M-11-30Q0-42 11-30l-2 4Q0-34-9-26Z" fill="#05070F"/><rect x="-2" y="-27" width="4" height="12" fill="#FFFFFF"/>' +
-    '<path d="M0-70v14M0-56Q-19-50-17-6M0-56Q19-50 17-6" stroke="#3A4052" stroke-width="5.5" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="0" cy="-26" r="11.5" fill="url(#jg-helm)"/><path d="M-11-30Q0-42 11-30l-2 4Q0-34-9-26Z" fill="#05070F"/><rect x="-2" y="-27" width="4" height="12" fill="#FFFFFF"/>' +
+    '<path d="M0-70v14M0-56Q-19-50-17-6M0-56Q19-50 17-6" stroke="#2B3040" stroke-width="6.5" fill="none" stroke-linecap="round"/><path d="M-1.5-70v14M-1.5-56Q-19-50-18-8" stroke="#6C748E" stroke-width="2" fill="none" stroke-linecap="round"/>' +
     '<ellipse cx="0" cy="14" rx="9" ry="5.5" fill="#05070F"/><rect x="-4" y="212" width="8" height="6" rx="1.5" fill="#1F3FFF"/>' +
     '<g class="journey__sparks"><path d="M-34 232l-10 26M0 236v30M34 232l10 26" stroke="#FFC857" stroke-width="7" stroke-linecap="round" fill="none"/></g>';
 
@@ -57,10 +60,11 @@
     var g = add("g", {});
     add("rect", { x: f(x - 0.7), y: f(y - rows * s - 9), width: 1.4, height: f(rows * s + 9), fill: "#2A2D38" }, g);
     for (var c = 0; c < cols; c++) {
-      var col = add("g", { class: "journey__wave", style: "animation-delay:" + (c * 0.14).toFixed(2) + "s" }, g);
+      var col = add("g", { class: "journey__wave", style: "--a:" + (0.5 + c * 0.55).toFixed(2) + "px;animation-delay:" + (c * 0.13).toFixed(2) + "s" }, g);
       for (var r = 0; r < rows; r++) {
         add("rect", { x: f(x + (dir > 0 ? c * s : -(c + 1) * s)), y: f(y - rows * s - 9 + r * s), width: f(s + 0.2), height: f(s + 0.2), fill: (r + c) % 2 && b ? b : a }, col);
       }
+      add("rect", { x: f(x + (dir > 0 ? c * s : -(c + 1) * s)), y: f(y - rows * s - 9), width: f(s + 0.2), height: f(rows * s + 0.2), fill: "#000", class: "journey__fold", style: "animation-delay:" + (c * 0.13).toFixed(2) + "s" }, col);
     }
   }
 
@@ -69,7 +73,7 @@
     var ref = document.querySelector("#work .split") || main, hero = document.getElementById("top");
     if (!hero) return;
     var margin = Math.max(16, ref.getBoundingClientRect().left);              /* free space at each side of the content */
-    var w = Math.max(14, Math.min(18, margin * 0.72));                        /* road width */
+    var w = Math.max(14, Math.min(21, margin * 0.72));                        /* road width */
     var xl = Math.max(w / 2 + 2.5, Math.min(margin / 2, 64)), xr = W - xl;
     var sway = margin >= 90 ? Math.min(15, margin / 2 - w) : 0;               /* gentle bends where the margin has room */
     var rel = function (el) { var r = el.getBoundingClientRect(); return { top: r.top + window.scrollY - top, bottom: r.bottom + window.scrollY - top }; };
@@ -126,7 +130,7 @@
     for (c = 0; c < 5; c++) add("circle", { cx: f(px0 + lw * (c + 0.5)), cy: f(py0 + lw / 2), r: f(lw * 0.36), class: "journey__light", style: "animation-delay:" + (0.5 + c * 0.42).toFixed(2) + "s" });
 
     for (r = 0; r < 2; r++) for (c = 0; c < 4; c++) add("rect", { x: f(x - w / 2 + c * cell), y: f(yEnd + 10 + r * cell * 0.7), width: f(cell), height: f(cell * 0.7), fill: (r + c) % 2 ? "#15171D" : WHITE });
-    flag(x + (x < W / 2 ? 1 : -1) * (w / 2 + 7), yEnd + 16, x < W / 2 ? 1 : -1, 4, 3, 3.2, WHITE, "#15171D");   /* the chequered flag */
+    flag(x + (x < W / 2 ? 1 : -1) * (w / 2 + 7), yEnd + 18, x < W / 2 ? 1 : -1, 6, 4, 3.4, WHITE, "#15171D");   /* the chequered flag */
     posts.forEach(function (p) { flag(p.x + p.inward * (w / 2 + 12), p.y + 8, p.inward, 2, 2, 2.8, "#2DBE6C"); });   /* marshal posts */
 
     marks = stops.map(function (s) {
