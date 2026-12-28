@@ -7,7 +7,8 @@
   var main = document.getElementById("main");
   if (!main || !document.createElementNS || !main.getBoundingClientRect) return;
   var NS = "http://www.w3.org/2000/svg";
-  var STOPS = [["#work", "Work"], ["#capabilities", "What I do"], ["#together", "Together"], ["#about", "About"], ["#contact", "Contact"]];
+  var STOPS = [];                                                             /* every element with data-stop, in page order */
+  var BOARDS = ["Python", "TypeScript", "FastAPI", "Node.js", "TensorFlow", "ONNX", "PostgreSQL", "Kotlin", "React", "Arduino"];   /* trackside boards */
   var ASPHALT = "#454A5C", WHITE = "#FFFFFF", RED = "#E5383B", GRASS = "#36A56F", GRAVEL = "#E6DEC9", SIGNAL = "#1F3FFF", CURRENT = "#00C8F0";
 
   var CAR =
@@ -70,7 +71,8 @@
 
   function build() {
     var mr = main.getBoundingClientRect(), top = mr.top + window.scrollY, W = main.clientWidth, H = main.offsetHeight, vh = window.innerHeight;
-    var ref = document.querySelector("#work .split") || main, hero = document.getElementById("top");
+    var ref = document.querySelector("#work .workhead") || main, hero = document.getElementById("top");
+    STOPS = [].map.call(main.querySelectorAll("[data-stop]"), function (el) { return [el, el.getAttribute("data-stop")]; });
     if (!hero) return;
     var margin = Math.max(16, ref.getBoundingClientRect().left);              /* free space at each side of the content */
     var w = Math.max(14, Math.min(21, margin * 0.72));                        /* road width */
@@ -89,12 +91,14 @@
     };
 
     var x = xr, prevBottom = rel(hero).bottom, y = Math.max(70, Math.min(vh * 0.5 - top, prevBottom - 140));
-    var d = "M" + f(x) + " " + f(y - 50) + "V" + f(y), sweeps = [], stops = [], posts = [];
+    var d = "M" + f(x) + " " + f(y - 50) + "V" + f(y), sweeps = [], stops = [], posts = [], boards = [];
     yStart = y;
     for (var i = 0; i < STOPS.length; i++) {
-      var sec = document.querySelector(STOPS[i][0]);
-      if (!sec) continue;
+      var sec = STOPS[i][0];
       var box = rel(sec), pad = parseFloat(window.getComputedStyle(sec).paddingTop) || 0;
+      var up = sec;                                                           /* the gap starts under whatever sits right above this stop */
+      while (up && up !== main && !up.previousElementSibling) up = up.parentElement;
+      if (up && up !== main && up.previousElementSibling) prevBottom = rel(up.previousElementSibling).bottom;
       var g0 = prevBottom + 6, g1 = box.top + pad - 4;
       if (g1 - g0 < 90) { var mid = (g0 + g1) / 2; g0 = mid - 45; g1 = mid + 45; }
       var c0 = g0 + 10, c1 = g1 - 38, h = c1 - c0, nx = x === xr ? xl : xr;
@@ -103,6 +107,10 @@
       sweeps.push("M" + f(x) + " " + f(c0) + sweep);
       d += sweep + "V" + f(g1);
       posts.push({ x: x, y: c0, inward: x < W / 2 ? 1 : -1 });
+      if (!sec.hasAttribute("data-quiet") && h >= 84) {                       /* room for a board in each free corner of the crossing */
+        boards.push({ x: nx, y: c0 - 2, inward: nx < W / 2 ? 1 : -1 });
+        boards.push({ x: x, y: c1 - 8, inward: x < W / 2 ? 1 : -1 });
+      }
       stops.push({ el: sec, name: STOPS[i][1], x: nx, y: g1 - 6, inward: nx < W / 2 ? 1 : -1 });
       x = nx; y = g1; prevBottom = box.bottom;
     }
@@ -133,6 +141,13 @@
 
     for (r = 0; r < 2; r++) for (c = 0; c < 4; c++) add("rect", { x: f(x - w / 2 + c * cell), y: f(yEnd + 10 + r * cell * 0.7), width: f(cell), height: f(cell * 0.7), fill: (r + c) % 2 ? "#15171D" : WHITE });
     flag(x + (x < W / 2 ? 1 : -1) * (w / 2 + 7), yEnd + 18, x < W / 2 ? 1 : -1, 6, 4, 3.4, WHITE, "#15171D");   /* the chequered flag */
+    boards.forEach(function (b, n) {                                          /* skill boards standing beside the track */
+      if (n >= BOARDS.length) return;
+      var g = add("g", { class: "journey__board" }), bw = BOARDS[n].length * 6.9 + 18, x0 = b.x + b.inward * (w / 2 + 21) - (b.inward < 0 ? bw : 0);
+      add("path", { d: "M" + f(x0 + 9) + " " + f(b.y + 19) + "v7M" + f(x0 + bw - 9) + " " + f(b.y + 19) + "v7", class: "journey__leg" }, g);
+      add("rect", { x: f(x0), y: f(b.y), width: f(bw), height: "20", rx: "4" }, g);
+      add("text", { x: f(x0 + bw / 2), y: f(b.y + 14), "text-anchor": "middle" }, g).textContent = BOARDS[n];
+    });
     posts.forEach(function (p) { flag(p.x + p.inward * (w / 2 + 12), p.y + 8, p.inward, 2, 2, 2.8, "#2DBE6C"); });   /* marshal posts */
 
     marks = stops.map(function (s) {
