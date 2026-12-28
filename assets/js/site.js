@@ -130,21 +130,36 @@
     nearest();
   }
 
-  /* ---- the frame strip at the left edge fills as the page is read -------- */
-  var rail = document.querySelector(".rail");
-  if (rail) {
-    var cells = Array.prototype.slice.call(rail.children), railQueued = false, railAt = -1;
-    var fill = function () {
-      railQueued = false;
-      var span = document.documentElement.scrollHeight - window.innerHeight;
-      var n = span > 0 ? Math.round(Math.min(1, window.scrollY / span) * (cells.length - 1)) : 0;
-      if (n === railAt) return;
-      railAt = n;
-      cells.forEach(function (c, k) { c.className = k < n ? "on" : k === n ? "at" : ""; });
+  /* ---- motion: smooth scrolling, and statements that fill in as they are read ---- */
+  if (!reduce.matches) {
+    if (window.Lenis) { try { new window.Lenis({ autoRaf: true, anchors: true, allowNestedScroll: true }); } catch (err) { /* native scrolling still works */ } }
+    var says = Array.prototype.slice.call(document.querySelectorAll(".say h3"));
+    says.forEach(function (h) {
+      var words = h.textContent.split(" ");
+      h.textContent = "";
+      words.forEach(function (w, i) {
+        var sp = document.createElement("span");
+        sp.className = "w"; sp.textContent = w;
+        h.appendChild(sp);
+        if (i < words.length - 1) h.appendChild(document.createTextNode(" "));
+      });
+    });
+    var motionQueued = false;
+    var paint = function (all) {
+      motionQueued = false;
+      var vh = window.innerHeight;
+      says.forEach(function (h) {
+        var r = h.getBoundingClientRect();
+        if (all !== true && (r.bottom < -80 || r.top > vh + 80)) return;
+        var q = (vh * 0.88 - r.top) / (vh * 0.4), ws = h.children, n = ws.length;
+        for (var i = 0; i < n; i++) ws[i].style.opacity = (0.24 + 0.76 * Math.max(0, Math.min(1, q * n - i))).toFixed(2);
+      });
     };
-    window.addEventListener("scroll", function () { if (!railQueued) { railQueued = true; window.requestAnimationFrame(fill); } }, { passive: true });
-    window.addEventListener("resize", fill);
-    fill();
+    if (says.length) {
+      window.addEventListener("scroll", function () { if (!motionQueued) { motionQueued = true; window.requestAnimationFrame(paint); } }, { passive: true });
+      window.addEventListener("resize", function () { paint(true); });
+      paint(true);
+    }
   }
 
   /* ---- footer year ------------------------------------------------------ */

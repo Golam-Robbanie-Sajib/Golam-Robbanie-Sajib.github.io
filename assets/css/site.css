@@ -221,11 +221,6 @@ a:hover{color:var(--signal-deep)}
 .hows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:56px;margin-top:56px;padding-top:22px;border-top:1px solid var(--line)}
 .hows strong{font-weight:600;color:var(--ink)}
 .hows p{color:var(--ink-soft)}
-.rail{position:fixed;left:16px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:4px;z-index:5}
-.rail i{width:6px;height:14px;background:var(--line);transition:background-color .2s}
-.rail i.on{background:var(--signal)}
-.rail i.at{background:var(--current)}
-@media (min-width:1320px){.rail{display:flex}}
 
 /* about */
 .about{display:flex;flex-wrap:wrap;column-gap:clamp(32px,6vw,96px);row-gap:36px;align-items:center}
@@ -260,6 +255,21 @@ a:hover{color:var(--signal-deep)}
 /* small error page */
 .lost{min-height:70vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:28px}
 
+/* motion: sections stack as layers, the page behind eases back, statements fill in as they are read */
+html.lenis,html.lenis body{height:auto}
+html.lenis{scroll-behavior:auto}
+.lenis [data-lenis-prevent]{overscroll-behavior:contain}
+.band{--band-bg:#0A1038}
+[data-theme="dark"] .band{--band-bg:#151C47}
+.sheet{position:relative;background:var(--paper)}
+.say h3 .w{transition:opacity .18s linear}
+/* the journey: a road down the page, a car that drives it as you scroll, and stops that light up */
+#main{position:relative}
+.journey{position:absolute;left:0;top:0;z-index:2;pointer-events:none;overflow:visible}
+.journey__stop{transition:fill .3s}
+.split{transition:border-color .5s}
+.is-reached .split{border-top-color:var(--signal)}
+.band.is-reached .split{border-top-color:#2AD4F5}
 @media (max-width:1160px){
   .split{display:block}
   .split__label{position:static;padding-bottom:28px;max-width:560px}
@@ -301,7 +311,8 @@ a:hover{color:var(--signal-deep)}
 @media print{
   .nav__end,.tabs,.tile__media,.mini,.deck__nav,.deck__foot{display:none}
   .deck__track{display:block;overflow:visible}
-  .rail{display:none}
+  .journey{display:none}
+  .say h3 .w{opacity:1 !important}
   .case{margin-bottom:32px}
   body{background:#fff;color:#000}
   .contact{background:#fff;color:#000}
