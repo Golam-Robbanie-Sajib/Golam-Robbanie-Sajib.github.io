@@ -1,15 +1,15 @@
-/* grsajib.dev — the journey. A road runs down the page in the side margins and crosses over in the gap
-   between sections; a car drives it as the page is scrolled, and each section is a stop that lights up
-   when the car arrives. No dependencies. The car is an original design in the site's colours. */
+/* grsajib.dev — the journey. A circuit runs down the page in the side margins and sweeps across in the gap
+   between sections; a car drives it as the page is scrolled. Each section is a stop with a map pin that lights
+   up when the car arrives. Start lights, flags and sparks are small live touches. No dependencies.
+   The car is an original design in the site's colours. */
 (function () {
   "use strict";
   var main = document.getElementById("main");
   if (!main || !document.createElementNS || !main.getBoundingClientRect) return;
   var NS = "http://www.w3.org/2000/svg";
-  var STOPS = ["#work", "#capabilities", "#together", "#about", "#contact"];
-  var ASPHALT = "#3A4270", EDGE = "#F4F7FD", SIGNAL = "#1F3FFF", CURRENT = "#00C8F0";
+  var STOPS = [["#work", "Work"], ["#capabilities", "What I do"], ["#together", "Together"], ["#about", "About"], ["#contact", "Contact"]];
+  var ASPHALT = "#454A5C", WHITE = "#FFFFFF", RED = "#E5383B", GRASS = "#36A56F", GRAVEL = "#E6DEC9", SIGNAL = "#1F3FFF", CURRENT = "#00C8F0";
 
-  /* The car, seen from above and pointing up the page. Drawn 200 units wide, centred on 0,0. */
   var CAR =
     '<path d="M-40-58-60-38Q-72 48-60 158l16 36h88l16-36Q72 48 60-38L40-58Z" fill="#000" opacity=".3" transform="translate(8 10)"/>' +
     '<rect x="-78" y="184" width="156" height="32" rx="5" fill="#F7F9FF"/><rect x="-74" y="171" width="148" height="14" rx="3" fill="#00C8F0"/>' +
@@ -35,78 +35,114 @@
     '<path d="M-12-10Q0-2 12-10l1 18Q0 16-13 8Z" fill="#0B0E1F"/>' +
     '<circle cx="0" cy="-26" r="11.5" fill="#00C8F0"/><path d="M-11-30Q0-42 11-30l-2 4Q0-34-9-26Z" fill="#05070F"/><rect x="-2" y="-27" width="4" height="12" fill="#FFFFFF"/>' +
     '<path d="M0-70v14M0-56Q-19-50-17-6M0-56Q19-50 17-6" stroke="#3A4052" stroke-width="5.5" fill="none" stroke-linecap="round"/>' +
-    '<ellipse cx="0" cy="14" rx="9" ry="5.5" fill="#05070F"/><rect x="-4" y="212" width="8" height="6" rx="1.5" fill="#1F3FFF"/>';
+    '<ellipse cx="0" cy="14" rx="9" ry="5.5" fill="#05070F"/><rect x="-4" y="212" width="8" height="6" rx="1.5" fill="#1F3FFF"/>' +
+    '<g class="journey__sparks"><path d="M-34 232l-10 26M0 236v30M34 232l10 26" stroke="#FFC857" stroke-width="7" stroke-linecap="round" fill="none"/></g>';
 
+  document.documentElement.classList.add("js-journey");
   var svg = document.createElementNS(NS, "svg");
   svg.setAttribute("class", "journey"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
   main.appendChild(svg);
-  var pieces = [], lap = 0, yStart = 0, yEnd = 0, lane = null, trace = null, car = null, marks = [], last = -1, queued = false, timer = 0;
+  var ys = [], ds = [], yStart = 0, yEnd = 0, lane = null, trace = null, car = null, marks = [], last = -1, queued = false, timer = 0, slide = 0;
 
-  function add(tag, attrs) {
+  function add(tag, attrs, parent) {
     var e = document.createElementNS(NS, tag);
     for (var k in attrs) e.setAttribute(k, attrs[k]);
-    svg.appendChild(e);
+    (parent || svg).appendChild(e);
     return e;
   }
   function f(v) { return Math.round(v * 10) / 10; }
 
+  /* A small flag on a pole. cols x rows squares; two colours make it chequered. Each column waves on its own beat. */
+  function flag(x, y, dir, cols, rows, s, a, b) {
+    var g = add("g", {});
+    add("rect", { x: f(x - 0.7), y: f(y - rows * s - 9), width: 1.4, height: f(rows * s + 9), fill: "#2A2D38" }, g);
+    for (var c = 0; c < cols; c++) {
+      var col = add("g", { class: "journey__wave", style: "animation-delay:" + (c * 0.14).toFixed(2) + "s" }, g);
+      for (var r = 0; r < rows; r++) {
+        add("rect", { x: f(x + (dir > 0 ? c * s : -(c + 1) * s)), y: f(y - rows * s - 9 + r * s), width: f(s + 0.2), height: f(s + 0.2), fill: (r + c) % 2 && b ? b : a }, col);
+      }
+    }
+  }
+
   function build() {
     var mr = main.getBoundingClientRect(), top = mr.top + window.scrollY, W = main.clientWidth, H = main.offsetHeight, vh = window.innerHeight;
-    var ref = document.querySelector("#work .split") || main;
-    var margin = Math.max(16, ref.getBoundingClientRect().left);              /* free space at each side of the content */
-    var w = Math.max(14, Math.min(18, margin * 0.72));                         /* road width */
-    var xl = Math.max(w / 2 + 2.5, Math.min(margin / 2, 64)), xr = W - xl;
-    var hero = document.getElementById("top");
+    var ref = document.querySelector("#work .split") || main, hero = document.getElementById("top");
     if (!hero) return;
+    var margin = Math.max(16, ref.getBoundingClientRect().left);              /* free space at each side of the content */
+    var w = Math.max(14, Math.min(18, margin * 0.72));                        /* road width */
+    var xl = Math.max(w / 2 + 2.5, Math.min(margin / 2, 64)), xr = W - xl;
+    var sway = margin >= 90 ? Math.min(15, margin / 2 - w) : 0;               /* gentle bends where the margin has room */
     var rel = function (el) { var r = el.getBoundingClientRect(); return { top: r.top + window.scrollY - top, bottom: r.bottom + window.scrollY - top }; };
+    var run = function (x, ya, yb) {                                          /* down the margin */
+      if (!sway || yb - ya < 320) return "V" + f(yb);
+      var n = Math.max(2, 2 * Math.round((yb - ya) / 780)), dy = (yb - ya) / n, out = "", sx = x;
+      for (var j = 1; j <= n; j++) {
+        var nx = x + (j % 2 ? (((j - 1) / 2) % 2 ? -sway : sway) : 0), my = ya + (j - 0.5) * dy;
+        out += "C" + f(sx) + " " + f(my) + " " + f(nx) + " " + f(my) + " " + f(nx) + " " + f(ya + j * dy);
+        sx = nx;
+      }
+      return out;
+    };
 
-    var x = xr, prevBottom = rel(hero).bottom, y = Math.max(60, Math.min(vh * 0.5 - top, prevBottom - 120));
-    var d = "M" + f(x) + " " + f(y - 44) + "V" + f(y), kerbs = "", len = 0, stops = [];
-    pieces = []; yStart = y;
+    var x = xr, prevBottom = rel(hero).bottom, y = Math.max(70, Math.min(vh * 0.5 - top, prevBottom - 140));
+    var d = "M" + f(x) + " " + f(y - 50) + "V" + f(y), sweeps = [], stops = [], posts = [];
+    yStart = y;
     for (var i = 0; i < STOPS.length; i++) {
-      var sec = document.querySelector(STOPS[i]);
+      var sec = document.querySelector(STOPS[i][0]);
       if (!sec) continue;
       var box = rel(sec), pad = parseFloat(window.getComputedStyle(sec).paddingTop) || 0;
-      var gapTop = prevBottom, gapBottom = box.top + pad;
-      if (gapBottom - gapTop < w + 22) { gapTop -= 14; gapBottom += 14; }
-      var yc = (gapTop + gapBottom) / 2, r = Math.max(8, Math.min(30, (gapBottom - gapTop - w) / 2 - 4));
-      var nx = x === xr ? xl : xr, dir = nx > x ? 1 : -1;
-      pieces.push({ y0: y, y1: yc - r, d0: len, d1: len + (yc - r - y) });   /* straight down the margin */
-      len += yc - r - y;
-      d += "V" + f(yc - r) + "A" + f(r) + " " + f(r) + " 0 0 " + (dir > 0 ? 0 : 1) + " " + f(x + dir * r) + " " + f(yc) +
-           "H" + f(nx - dir * r) + "A" + f(r) + " " + f(r) + " 0 0 " + (dir > 0 ? 1 : 0) + " " + f(nx) + " " + f(yc + r);
-      kerbs += "M" + f(x) + " " + f(yc - r) + "A" + f(r) + " " + f(r) + " 0 0 " + (dir > 0 ? 0 : 1) + " " + f(x + dir * r) + " " + f(yc) +
-               "M" + f(nx - dir * r) + " " + f(yc) + "A" + f(r) + " " + f(r) + " 0 0 " + (dir > 0 ? 1 : 0) + " " + f(nx) + " " + f(yc + r);
-      var cross = Math.PI * r + Math.abs(nx - x) - 2 * r;
-      pieces.push({ y0: yc - r, y1: yc + r, d0: len, d1: len + cross });      /* across the gap to the other side */
-      len += cross;
-      x = nx; y = yc + r; prevBottom = box.bottom;
-      stops.push({ el: sec, x: x, y: y + 18, d: len + 18 });
+      var g0 = prevBottom + 6, g1 = box.top + pad - 4;
+      if (g1 - g0 < 90) { var mid = (g0 + g1) / 2; g0 = mid - 45; g1 = mid + 45; }
+      var c0 = g0 + 10, c1 = g1 - 38, h = c1 - c0, nx = x === xr ? xl : xr;
+      d += run(x, y, c0);
+      var sweep = "C" + f(x) + " " + f(c0 + 0.8 * h) + " " + f(nx) + " " + f(c1 - 0.8 * h) + " " + f(nx) + " " + f(c1);
+      sweeps.push("M" + f(x) + " " + f(c0) + sweep);
+      d += sweep + "V" + f(g1);
+      posts.push({ x: x, y: c0, inward: x < W / 2 ? 1 : -1 });
+      stops.push({ el: sec, name: STOPS[i][1], x: nx, y: g1 - 6, inward: nx < W / 2 ? 1 : -1 });
+      x = nx; y = g1; prevBottom = box.bottom;
     }
-    yEnd = Math.max(y + 60, prevBottom - 54);
-    pieces.push({ y0: y, y1: yEnd, d0: len, d1: len + (yEnd - y) });
-    len += yEnd - y;
-    d += "V" + f(yEnd + 26);
-    lap = len;
+    yEnd = Math.max(y + 70, prevBottom - 60);
+    d += run(x, y, yEnd) + "V" + f(yEnd + 30);
+    var all = sweeps.join("");
 
     svg.textContent = "";
     svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    add("path", { d: d, fill: "none", stroke: EDGE, "stroke-width": f(w + 3), "stroke-linecap": "round", "stroke-linejoin": "round" });
-    add("path", { d: kerbs, fill: "none", stroke: SIGNAL, "stroke-width": f(w + 4.4), "stroke-dasharray": "4 4" });
+    add("path", { d: all, fill: "none", stroke: GRAVEL, "stroke-width": f(w + 30), "stroke-linecap": "round", pathLength: "1", "stroke-dasharray": ".3 .4 .3" });
+    add("path", { d: all, fill: "none", stroke: GRASS, "stroke-width": f(w + 15), "stroke-linecap": "round" });
+    add("path", { d: d, fill: "none", stroke: WHITE, "stroke-width": f(w + 3.2), "stroke-linecap": "round", "stroke-linejoin": "round" });
+    add("path", { d: all, fill: "none", stroke: WHITE, "stroke-width": f(w + 6) });
+    add("path", { d: all, fill: "none", stroke: RED, "stroke-width": f(w + 6), "stroke-dasharray": "5 5" });
     lane = add("path", { d: d, fill: "none", stroke: ASPHALT, "stroke-width": f(w), "stroke-linecap": "round", "stroke-linejoin": "round" });
-    add("path", { d: d, fill: "none", stroke: EDGE, "stroke-opacity": ".26", "stroke-width": f(Math.max(0.8, w * 0.055)), "stroke-dasharray": "6 9" });
-    var gx = xr - w / 2, cell = w / 4;                                        /* start line and two grid slots */
-    add("rect", { x: f(gx), y: f(yStart - w * 1.05), width: f(w), height: 1.4, fill: EDGE });
-    add("path", { d: "M" + f(gx + 1.5) + " " + f(yStart + w * 0.9) + "v-3h" + f(w * 0.42) + "v3M" + f(gx + w * 0.5) + " " + f(yStart + w * 2.1) + "v-3h" + f(w * 0.42) + "v3", fill: "none", stroke: EDGE, "stroke-opacity": ".7", "stroke-width": "1" });
-    for (var rr = 0; rr < 2; rr++) for (var cc = 0; cc < 4; cc++) {           /* the chequered finish */
-      add("rect", { x: f(x - w / 2 + cc * cell), y: f(yEnd + 10 + rr * cell), width: f(cell), height: f(cell), fill: (rr + cc) % 2 ? "#0A1038" : EDGE });
-    }
+    add("path", { d: all, fill: "none", stroke: "#15171D", "stroke-opacity": ".3", "stroke-width": f(w * 0.4), pathLength: "1", "stroke-dasharray": ".34 .32 .34" });
+    add("path", { d: d, fill: "none", stroke: WHITE, "stroke-opacity": ".5", "stroke-width": f(Math.max(0.9, w * 0.06)), "stroke-dasharray": "5 8" });
+
+    var gx = xr - w / 2, cell = w / 4, r, c;                                  /* start: chequered line, grid slots, lights */
+    for (r = 0; r < 2; r++) for (c = 0; c < 4; c++) add("rect", { x: f(gx + c * cell), y: f(yStart - w * 1.25 + r * cell * 0.7), width: f(cell), height: f(cell * 0.7), fill: (r + c) % 2 ? "#15171D" : WHITE });
+    add("path", { d: "M" + f(gx + 1.5) + " " + f(yStart + w * 0.95) + "v-3h" + f(w * 0.42) + "v3M" + f(gx + w * 0.5) + " " + f(yStart + w * 2.2) + "v-3h" + f(w * 0.42) + "v3", fill: "none", stroke: WHITE, "stroke-opacity": ".8", "stroke-width": "1" });
+    var lw = Math.max(3.4, w * 0.24), px0 = Math.min(xr - lw * 2.5 - 2, W - lw * 5 - 6), py0 = yStart - w * 1.25 - lw - 12;
+    add("rect", { x: f(px0 - 2), y: f(py0 - 2), width: f(lw * 5 + 4), height: f(lw + 4), rx: 2, fill: "#15171D" });
+    add("rect", { x: f(px0 + lw * 2.5 - 0.8), y: f(py0 + lw + 2), width: 1.6, height: 8, fill: "#15171D" });
+    for (c = 0; c < 5; c++) add("circle", { cx: f(px0 + lw * (c + 0.5)), cy: f(py0 + lw / 2), r: f(lw * 0.36), class: "journey__light", style: "animation-delay:" + (0.5 + c * 0.42).toFixed(2) + "s" });
+
+    for (r = 0; r < 2; r++) for (c = 0; c < 4; c++) add("rect", { x: f(x - w / 2 + c * cell), y: f(yEnd + 10 + r * cell * 0.7), width: f(cell), height: f(cell * 0.7), fill: (r + c) % 2 ? "#15171D" : WHITE });
+    flag(x + (x < W / 2 ? 1 : -1) * (w / 2 + 7), yEnd + 16, x < W / 2 ? 1 : -1, 4, 3, 3.2, WHITE, "#15171D");   /* the chequered flag */
+    posts.forEach(function (p) { flag(p.x + p.inward * (w / 2 + 12), p.y + 8, p.inward, 2, 2, 2.8, "#2DBE6C"); });   /* marshal posts */
+
     marks = stops.map(function (s) {
-      s.dot = add("circle", { cx: f(s.x), cy: f(s.y), r: f(w * 0.27), fill: ASPHALT, stroke: EDGE, "stroke-width": "1.3", class: "journey__stop" });
+      var px = s.x + s.inward * (w / 2 + 13), g = add("g", { class: "journey__pin" });
+      add("path", { d: "M" + f(px) + " " + f(s.y) + "c-4.6-6-7-9.4-7-13a7 7 0 0 1 14 0c0 3.6-2.4 7-7 13z" }, g);
+      add("circle", { cx: f(px), cy: f(s.y - 13), r: 2.6, fill: WHITE }, g);
+      var t = add("text", { x: f(px + s.inward * 11), y: f(s.y - 8), "text-anchor": s.inward > 0 ? "start" : "end" });
+      t.textContent = s.name;
+      s.pin = g; s.yy = s.y - 14; s.on = null;
       return s;
     });
-    trace = add("path", { d: d, fill: "none", stroke: CURRENT, "stroke-width": f(Math.max(1.4, w * 0.11)), "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-opacity": ".9" });
-    var whole = lane.getTotalLength();
+
+    trace = add("path", { d: d, fill: "none", stroke: CURRENT, "stroke-width": f(Math.max(1.5, w * 0.12)), "stroke-linecap": "round", "stroke-linejoin": "round" });
+    var whole = lane.getTotalLength(), yy = -1e9;
+    ys = []; ds = [];
+    for (var s = 0; s <= whole; s += 5) { var pt = lane.getPointAtLength(s); yy = Math.max(yy, pt.y); ys.push(yy); ds.push(s); }
     trace.setAttribute("stroke-dasharray", f(whole)); trace.setAttribute("stroke-dashoffset", f(whole));
     car = add("g", { class: "journey__car" });
     car.innerHTML = '<g transform="scale(' + (w * 0.82 / 200).toFixed(4) + ')">' + CAR + "</g>";
@@ -114,26 +150,39 @@
     drive();
   }
 
+  function at(y) {                                                            /* how far along the road the car is when it is level with y */
+    var lo = 0, hi = ys.length - 1;
+    if (y <= ys[0]) return ds[0];
+    if (y >= ys[hi]) return ds[hi];
+    while (hi - lo > 1) { var m = (lo + hi) >> 1; if (ys[m] <= y) lo = m; else hi = m; }
+    var k = ys[hi] > ys[lo] ? (y - ys[lo]) / (ys[hi] - ys[lo]) : 0;
+    return ds[lo] + k * (ds[hi] - ds[lo]);
+  }
+
   function drive() {
     queued = false;
-    if (!lane || !pieces.length) return;
+    if (!lane || !ys.length) return;
     var span = document.documentElement.scrollHeight - window.innerHeight;
     var p = span > 0 ? Math.max(0, Math.min(1, window.scrollY / span)) : 0;
-    if (Math.abs(p - last) < 0.00015) return;
+    if (Math.abs(p - last) < 0.00012) return;
+    var moved = last >= 0;
     last = p;
-    var y = yStart + p * (yEnd - yStart), piece = pieces[pieces.length - 1];
-    for (var i = 0; i < pieces.length; i++) if (y <= pieces[i].y1) { piece = pieces[i]; break; }
-    var k = piece.y1 > piece.y0 ? Math.max(0, Math.min(1, (y - piece.y0) / (piece.y1 - piece.y0))) : 1;
-    var d = piece.d0 + k * (piece.d1 - piece.d0) + 44;                        /* 44: the run-up before the start line */
-    var at = lane.getPointAtLength(d), a = lane.getPointAtLength(Math.max(0, d - 2)), b = lane.getPointAtLength(d + 2);
-    var turn = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI - 90;
-    car.setAttribute("transform", "translate(" + at.x.toFixed(1) + " " + at.y.toFixed(1) + ") rotate(" + (turn + 180).toFixed(1) + ")");
+    svg.classList.toggle("is-go", p > 0.003);                                 /* lights out once you set off */
+    var y = yStart + p * (yEnd - yStart), d = at(y);
+    var pos = lane.getPointAtLength(d), a = lane.getPointAtLength(Math.max(0, d - 2)), b = lane.getPointAtLength(d + 2);
+    var ang = Math.atan2(b.y - a.y, b.x - a.x);
+    car.setAttribute("transform", "translate(" + pos.x.toFixed(1) + " " + pos.y.toFixed(1) + ") rotate(" + (ang * 180 / Math.PI + 90).toFixed(1) + ")");
     trace.setAttribute("stroke-dashoffset", f(Math.max(0, lane.getTotalLength() - d)));
+    if (moved && Math.abs(Math.cos(ang)) > 0.4) {                             /* sparks while it sweeps across */
+      car.classList.add("is-sliding");
+      window.clearTimeout(slide);
+      slide = window.setTimeout(function () { car.classList.remove("is-sliding"); }, 220);
+    }
     for (var j = 0; j < marks.length; j++) {
-      var on = d - 44 >= marks[j].d;
+      var on = y >= marks[j].yy;
       if (marks[j].on !== on) {
         marks[j].on = on;
-        marks[j].dot.setAttribute("fill", on ? CURRENT : ASPHALT);
+        marks[j].pin.classList.toggle("is-on", on);
         marks[j].el.classList.toggle("is-reached", on);
       }
     }
