@@ -42,6 +42,23 @@
     '<ellipse cx="0" cy="14" rx="9" ry="5.5" fill="#05070F"/><rect x="-4" y="212" width="8" height="6" rx="1.5" fill="#1F3FFF"/>' +
     '<g class="journey__sparks"><path d="M-34 232l-10 26M0 236v30M34 232l10 26" stroke="#FFC857" stroke-width="7" stroke-linecap="round" fill="none"/></g>';
 
+  function pick(name, fallback) {
+    var v = window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
+  }
+  function shade(hex, k) {                                                  /* k > 0 towards white, k < 0 towards black */
+    var n = parseInt(hex.slice(1), 16), to = k > 0 ? 255 : 0, a = Math.abs(k), out = "#";
+    [n >> 16, (n >> 8) & 255, n & 255].forEach(function (c) { out += ("0" + Math.round(c + (to - c) * a).toString(16)).slice(-2); });
+    return out;
+  }
+  function tint(svg) {                                                      /* repaint the car in the scheme's two colours */
+    var c1 = pick("--car", "#1F3FFF"), c2 = pick("--car-2", "#00C8F0");
+    if (c1.toUpperCase() === "#1F3FFF" && c2.toUpperCase() === "#00C8F0") return svg;
+    var map = { "#1F3FFF": c1, "#4A68FF": shade(c1, 0.22), "#2F4DFF": shade(c1, 0.08), "#1024A8": shade(c1, -0.38), "#0E1F96": shade(c1, -0.45),
+                "#00C8F0": c2, "#7FE6FB": shade(c2, 0.5), "#C8F4FF": shade(c2, 0.75), "#0079A0": shade(c2, -0.4), "#0098BC": shade(c2, -0.25) };
+    return svg.replace(/#[0-9A-Fa-f]{6}/g, function (h) { return map[h.toUpperCase()] || h; });
+  }
+  document.addEventListener("scheme:change", function () { window.dispatchEvent(new Event("resize")); });
   document.documentElement.classList.add("js-journey");
   var svg = document.createElementNS(NS, "svg");
   svg.setAttribute("class", "journey"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
@@ -160,13 +177,13 @@
       return s;
     });
 
-    trace = add("path", { d: d, fill: "none", stroke: CURRENT, "stroke-width": f(Math.max(1.5, w * 0.12)), "stroke-linecap": "round", "stroke-linejoin": "round" });
+    trace = add("path", { d: d, fill: "none", stroke: pick("--car-2", CURRENT), "stroke-width": f(Math.max(1.5, w * 0.12)), "stroke-linecap": "round", "stroke-linejoin": "round" });
     var whole = lane.getTotalLength(), yy = -1e9;
     ys = []; ds = [];
     for (var s = 0; s <= whole; s += 5) { var pt = lane.getPointAtLength(s); yy = Math.max(yy, pt.y); ys.push(yy); ds.push(s); }
     trace.setAttribute("stroke-dasharray", f(whole)); trace.setAttribute("stroke-dashoffset", f(whole));
     car = add("g", { class: "journey__car" });
-    car.innerHTML = '<g transform="scale(' + (w * 0.82 / 200).toFixed(4) + ')">' + CAR + "</g>";
+    car.innerHTML = '<g transform="scale(' + (w * 0.82 / 200).toFixed(4) + ')">' + tint(CAR) + "</g>";
     last = -1;
     drive();
   }

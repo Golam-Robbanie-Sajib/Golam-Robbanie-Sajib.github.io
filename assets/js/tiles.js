@@ -258,6 +258,21 @@
   });
   if (!tiles.length || !window.requestAnimationFrame) return;
 
+  function hex(name, into) {                                               /* read a colour from the page's scheme */
+    var v = window.getComputedStyle(document.documentElement).getPropertyValue(name).trim(), m = /^#([0-9a-f]{6})$/i.exec(v);
+    if (!m) return;
+    var n = parseInt(m[1], 16); into[0] = n >> 16; into[1] = (n >> 8) & 255; into[2] = n & 255;
+  }
+  function recolor() {
+    hex("--tile-deep", INK); hex("--car", SIGNAL); hex("--car-2", CURRENT); hex("--tile-third", ULTRA);
+    for (var k = 0; k < 3; k++) { PERI[k] = SIGNAL[k] + (255 - SIGNAL[k]) * 0.42; DIM[k] = INK[k] + (PERI[k] - INK[k]) * 0.22; }
+    tiles.forEach(function (tl) {
+      if (!tl.g) { tl.svg.textContent = ""; tl.g = new G(tl.svg, document); }
+      tl.done = true; draw(tl.g, tl.name, tl.still);
+    });
+  }
+  document.addEventListener("scheme:change", recolor);
+
   var raf = 0, last = 0;
   function frame(now) {
     raf = 0;
