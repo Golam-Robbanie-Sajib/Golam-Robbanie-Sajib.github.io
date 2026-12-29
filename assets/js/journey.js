@@ -188,7 +188,8 @@
     if (Math.abs(p - last) < 0.00012) return;
     var moved = last >= 0;
     last = p;
-    svg.classList.toggle("is-go", p > 0.003);                                 /* lights out once you set off */
+    svg.classList.toggle("is-go", p > 0.003);
+      svg.classList.toggle("is-done", p > 0.985);                           /* the finish flag waves once the car arrives */                                 /* lights out once you set off */
     var y = yStart + p * (yEnd - yStart), d = at(y);
     var pos = lane.getPointAtLength(d), a = lane.getPointAtLength(Math.max(0, d - 2)), b = lane.getPointAtLength(d + 2);
     var ang = Math.atan2(b.y - a.y, b.x - a.x);

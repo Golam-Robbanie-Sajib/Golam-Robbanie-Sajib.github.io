@@ -1,5 +1,5 @@
 /* grsajib.dev — the five result-tile animations, drawn live as SVG. No dependencies.
-   Each scene is a pure function of time on a 900 x 600 stage that loops every 6 seconds.
+   Each scene is a pure function of time on a 900 x 600 stage that runs for 6 seconds.
    The page ships a still of every scene; this script takes the still over and animates it
    while the tile is on screen. Under reduced motion the stills stay as they are. */
 (function () {
@@ -254,7 +254,7 @@
     return SCENES[svg.getAttribute("data-tile")];
   }).map(function (svg) {
     var name = svg.getAttribute("data-tile");
-    return { svg: svg, name: name, g: null, t: SCENES[name][1], visible: false };
+    return { svg: svg, name: name, g: null, still: SCENES[name][1], played: 0, done: false, visible: false };
   });
   if (!tiles.length || !window.requestAnimationFrame) return;
 
@@ -265,11 +265,12 @@
     var dt = last ? min((now - last) / 1000, 0.1) : 0, any = false;
     last = now;
     tiles.forEach(function (tl) {
-      if (!tl.visible) return;
+      if (!tl.visible || tl.done) return;
       any = true;
       if (!tl.g) { tl.svg.textContent = ""; tl.g = new G(tl.svg, document); }   /* take over the baked still */
-      tl.t = (tl.t + dt) % DUR;
-      draw(tl.g, tl.name, tl.t);
+      tl.played += dt;
+      if (tl.played >= DUR) { tl.done = true; draw(tl.g, tl.name, tl.still); return; }   /* one cycle, then rest on the still */
+      draw(tl.g, tl.name, (tl.still + tl.played) % DUR);
     });
     if (any) raf = window.requestAnimationFrame(frame); else last = 0;
   }
@@ -278,7 +279,10 @@
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
-        for (var i = 0; i < tiles.length; i++) if (tiles[i].svg === en.target) tiles[i].visible = en.isIntersecting;
+        for (var i = 0; i < tiles.length; i++) if (tiles[i].svg === en.target) {
+          if (en.isIntersecting && !tiles[i].visible) { tiles[i].played = 0; tiles[i].done = false; }
+          tiles[i].visible = en.isIntersecting;
+        }
       });
       wake();
     }, { rootMargin: "80px 0px", threshold: 0.1 });
