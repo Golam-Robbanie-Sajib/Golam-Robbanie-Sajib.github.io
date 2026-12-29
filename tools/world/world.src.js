@@ -54,7 +54,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
   }
 
   /* ---- terrain: smooth-shaded, coloured by height and slope, with a fine grain ---- */
-  var tg = new PlaneGeometry(680, 1260, phone ? 72 : 110, phone ? 150 : 220);
+  var tg = new PlaneGeometry(680, 1260, phone ? 84 : 132, phone ? 170 : 260);
   tg.rotateX(-Math.PI / 2); tg.translate(0, 0, -470);
   var pos = tg.attributes.position, col = new Float32Array(pos.count * 3), c = new Color();
   var MEADOW = new Color(0x4faa5e), MEADOW2 = new Color(0x86c964), DIRT = new Color(0x9c8f6a), ROCK = new Color(0x7d86a3), SNOW = new Color(0xffffff);
@@ -64,7 +64,26 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
     c.copy(MEADOW).lerp(MEADOW2, rnd() * 0.8).lerp(DIRT, smooth(9.5, 6.2, gq[1]) * 0.75).lerp(ROCK, smooth(15, 34, hh + rnd() * 7)).lerp(SNOW, smooth(46, 62, hh + rnd() * 8));
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
-  tg.setAttribute("color", new BufferAttribute(col, 3)); tg.computeVertexNormals();
+  tg.computeVertexNormals();
+  var nrm = tg.attributes.normal, CLIFF = new Color(0x6b6f86), SAND = new Color(0xd8c79c), DEEP = new Color(0x3f8f52), FLOWER = new Color(0xc9dd7a);
+  for (i = 0; i < pos.count; i++) {
+    var px0 = pos.getX(i), pz0 = pos.getZ(i), py0 = pos.getY(i), up0 = nrm.getY(i), patch = 0.5 + 0.5 * Math.sin(px0 * 0.045 + 1.7) * Math.cos(pz0 * 0.038 + 0.4);
+    c.setRGB(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
+    if (py0 < 30) c.lerp(DEEP, patch * 0.45).lerp(FLOWER, smooth(0.72, 0.95, 0.5 + 0.5 * Math.sin(px0 * 0.13) * Math.sin(pz0 * 0.11)) * 0.35);
+    c.lerp(CLIFF, smooth(0.86, 0.66, up0)).lerp(SAND, smooth(-3.6, -5.2, py0));
+    if (py0 > 40) c.lerp(SNOW, smooth(0.6, 0.85, up0) * smooth(40, 56, py0));
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  tg.setAttribute("color", new BufferAttribute(col, 3));
+  /* far peaks behind the valley, for depth */
+  var peakMat = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, envMapIntensity: 0.2 });
+  for (i = 0; i < 16; i++) {
+    var pg = new ConeGeometry(110 + rnd() * 90, 150 + rnd() * 130, 7, 3).toNonIndexed(), pp0 = pg.attributes.position, pc = new Float32Array(pp0.count * 3), ph = pg.parameters ? 0 : 0, top0 = -1e9, k0;
+    for (k0 = 0; k0 < pp0.count; k0++) { pp0.setX(k0, pp0.getX(k0) + (rnd() - 0.5) * 26); pp0.setZ(k0, pp0.getZ(k0) + (rnd() - 0.5) * 26); top0 = Math.max(top0, pp0.getY(k0)); }
+    for (k0 = 0; k0 < pp0.count; k0++) { c.set(0x66708f).lerp(SNOW, smooth(top0 * 0.25, top0 * 0.7, pp0.getY(k0))); pc[k0 * 3] = c.r; pc[k0 * 3 + 1] = c.g; pc[k0 * 3 + 2] = c.b; }
+    pg.setAttribute("color", new BufferAttribute(pc, 3)); pg.computeVertexNormals();
+    var pk = new Mesh(pg, peakMat), side0 = i % 2 ? 1 : -1; pk.position.set(side0 * (400 + rnd() * 170), 40 + rnd() * 30, 120 - i * 78 + rnd() * 40); pk.rotation.y = rnd() * 6; scene.add(pk);
+  }
   var grain = tex(256, 256, function (g, w, h) { g.fillStyle = "#e9e9e9"; g.fillRect(0, 0, w, h); speckle(g, w, h, 5200, 170, 255); }, 90, 170);
   var land = new Mesh(tg, new MeshStandardMaterial({ vertexColors: true, map: grain, roughness: 1, metalness: 0, envMapIntensity: 0.3 }));
   land.receiveShadow = true; scene.add(land);
@@ -301,17 +320,71 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
       return false;
     }
     function tint(g, a, b) { var n = g.attributes.position.count, arr = new Float32Array(n * 3), y0 = 1e9, y1 = -1e9, k; for (k = 0; k < n; k++) { y0 = Math.min(y0, g.attributes.position.getY(k)); y1 = Math.max(y1, g.attributes.position.getY(k)); } for (k = 0; k < n; k++) { c.set(a).lerp(cb.set(b), (g.attributes.position.getY(k) - y0) / (y1 - y0 || 1)); arr[k * 3] = c.r; arr[k * 3 + 1] = c.g; arr[k * 3 + 2] = c.b; } g.setAttribute("color", new BufferAttribute(arr, 3)); return g; }
-    var layers = [[2.1, 3.6, 2.4], [1.7, 3.2, 4.3], [1.25, 2.9, 6.0], [0.8, 2.4, 7.5]].map(function (l) { var g = new ConeGeometry(l[0], l[1], 9, 1); g.translate(0, l[2], 0); return tint(g.toNonIndexed(), 0x1d5a44, 0x4fb37a); });
-    var trunk = new CylinderGeometry(0.22, 0.32, 1.6, 7); trunk.translate(0, 0.8, 0); layers.push(tint(trunk.toNonIndexed(), 0x4a382b, 0x6b5240));
-    var pineG = mergeGeometries(layers); pineG.computeVertexNormals();
-    var TREES = phone ? 520 : 950, pines = new InstancedMesh(pineG, new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.3 }), TREES), tn = 0, guard = 0;
-    while (tn < TREES && guard++ < 30000) {
-      var sp = samples[Math.floor(rnd() * N)], ang = rnd() * Math.PI * 2, dist = 14 + Math.pow(rnd(), 1.5) * 125, x = sp.x + Math.cos(ang) * dist, z = sp.z + Math.sin(ang) * dist, gg = ground(x, z);
-      if (gg[1] < 12.5 || gg[0] > 40 || gg[0] < -4.6 || blocked(x, z)) continue;
-      var s1 = 0.75 + rnd() * 0.85; dummy.position.set(x, gg[0] - 0.15, z); dummy.rotation.set(0, rnd() * 6, 0); dummy.scale.set(s1, s1 * (0.9 + rnd() * 0.45), s1); dummy.updateMatrix();
-      pines.setMatrixAt(tn, dummy.matrix); pines.setColorAt(tn, c.setHSL(0.36 + rnd() * 0.06, 0.25, 0.78 + rnd() * 0.22)); tn++;
+    function colored(g, fn) { var P0 = g.attributes.position, arr = new Float32Array(P0.count * 3); for (var k = 0; k < P0.count; k++) { fn(P0.getX(k), P0.getY(k), P0.getZ(k), k); arr[k * 3] = c.r; arr[k * 3 + 1] = c.g; arr[k * 3 + 2] = c.b; } g.setAttribute("color", new BufferAttribute(arr, 3)); return g; }
+    function bough(r, h, y, n, droop, rot) {                       /* one ring of branches: convex on top, scalloped and drooping at the rim */
+      var v = [], cl2 = [], idx = [], INNER = new Color(0x123a2c), MID = new Color(0x1f5f44), TIP = new Color(0x4aa869);
+      for (var k = 0; k < n; k++) {
+        var a2 = rot + k / n * Math.PI * 2, long = k % 2 ? 1 : 0.72, rr = r * long * (0.9 + rnd() * 0.2), dy = (k % 2 ? droop : droop * 0.35) * (0.8 + rnd() * 0.4), cx = Math.cos(a2), sz = Math.sin(a2);
+        v.push(cx * r * 0.08, y + h, sz * r * 0.08, cx * rr * 0.5, y + h * 0.5, sz * rr * 0.5, cx * rr * 0.86, y + h * 0.12 - dy * 0.4, sz * rr * 0.86, cx * rr, y - dy, sz * rr);
+        [INNER, MID, c.copy(MID).lerp(TIP, 0.55).clone(), c.copy(TIP).lerp(cb.set(0x8fd47a), rnd() * 0.5).clone()].forEach(function (q) { cl2.push(q.r, q.g, q.b); });
+        var p0 = k * 4, p1 = ((k + 1) % n) * 4; for (var row = 0; row < 3; row++) idx.push(p0 + row, p1 + row, p0 + row + 1, p1 + row, p1 + row + 1, p0 + row + 1);
+      }
+      var g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(v, 3)); g.setAttribute("color", new Float32BufferAttribute(cl2, 3)); g.setIndex(idx); g.computeVertexNormals(); return g.toNonIndexed();
     }
-    pines.count = tn; pines.castShadow = true; pines.receiveShadow = true; scene.add(pines);
+    function conifer(H, R, tiers, lean) {
+      var parts = [], trunk = new CylinderGeometry(0.07, 0.3 + R * 0.04, H, 8, 4); trunk.translate(0, H / 2, 0);
+      var tp = trunk.attributes.position; for (var k = 0; k < tp.count; k++) tp.setX(k, tp.getX(k) + Math.sin(tp.getY(k) / H * 2.4) * lean);
+      parts.push(colored(trunk.toNonIndexed(), function (x, y) { c.set(0x3d2e24).lerp(cb.set(0x6e5642), 0.3 + 0.5 * rnd()); }));
+      for (var t = 0; t < tiers; t++) {
+        var f = t / (tiers - 1), y = H * (0.2 + 0.72 * f), r = R * Math.pow(1 - f, 0.85) + 0.22, h = H * 0.78 / tiers * 2.1;
+        parts.push(bough(r, h, y, 12 + Math.round(r * 2) * 2, 0.5 + r * 0.22, rnd() * 3));
+      }
+      var tip = new ConeGeometry(0.2, H * 0.14, 7); tip.translate(0, H * 1.0, 0); parts.push(colored(tip.toNonIndexed(), function () { c.set(0x3f9a63); }));
+      var g = mergeGeometries(parts.map(function (q) { q.deleteAttribute("uv"); return q; })); g.computeVertexNormals(); return g;
+    }
+    function blob(r, x, y, z, light) {                                /* a lumpy leaf mass, lighter on top */
+      var g = new IcosahedronGeometry(r, 3), P0 = g.attributes.position;
+      for (var k = 0; k < P0.count; k++) { var px = P0.getX(k), py = P0.getY(k), pz = P0.getZ(k), d = 1 + 0.13 * Math.sin(px * 4.1 + y) * Math.cos(pz * 3.7 + x) + 0.07 * Math.sin(py * 7 + z); P0.setXYZ(k, px * d + x, py * d * 0.86 + y, pz * d + z); }
+      return colored(g.toNonIndexed(), function (px2, py2) { c.set(0x1f6a3a).lerp(cb.set(light), smooth(y - r, y + r, py2) * (0.75 + rnd() * 0.25)); });
+    }
+    function broadleaf(H, light) {
+      var parts = [], trunk = new CylinderGeometry(0.16, 0.34, H * 0.62, 8, 3); trunk.translate(0, H * 0.31, 0);
+      parts.push(colored(trunk.toNonIndexed(), function () { c.set(0x4a3a2c).lerp(cb.set(0x7a6248), rnd() * 0.6); }));
+      [[0, 0.7, 0, 0.42], [0.9, 0.62, 0.3, 0.3], [-0.8, 0.6, 0.5, 0.3], [0.2, 0.6, -0.9, 0.31], [-0.5, 0.86, -0.3, 0.27], [0.5, 0.9, 0.5, 0.25], [-0.2, 0.5, 0.2, 0.3]].forEach(function (q) { parts.push(blob(H * q[3], q[0] * H * 0.28, H * q[1], q[2] * H * 0.28, light)); });
+      var g = mergeGeometries(parts.map(function (q) { q.deleteAttribute("uv"); return q; })); g.computeVertexNormals(); return g;
+    }
+    function bushGeo() { var parts = [blob(0.75, 0, 0.5, 0, 0x6fc070), blob(0.55, 0.6, 0.38, 0.2, 0x86cf6a), blob(0.5, -0.5, 0.35, -0.3, 0x5fb565)]; var g = mergeGeometries(parts.map(function (q) { q.deleteAttribute("uv"); return q; })); g.computeVertexNormals(); return g; }
+    var treeMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, envMapIntensity: 0.28, side: DoubleSide });
+    var KINDS = [conifer(11.5, 2.5, 9, 0.12), conifer(8.6, 2.2, 7, 0.05), conifer(5.6, 1.7, 5, 0.03), broadleaf(6.4, 0x8fd06a), broadleaf(5.2, 0xb7d66a)];
+    var SHARE = [0.34, 0.3, 0.14, 0.14, 0.08], TREES = phone ? 430 : 820, placed = 0;
+    KINDS.forEach(function (geo, ki) {
+      var want = Math.round(TREES * SHARE[ki]), mesh = new InstancedMesh(geo, treeMat, want), n = 0, guard = 0;
+      while (n < want && guard++ < 20000) {
+        var sp = samples[Math.floor(rnd() * N)], ang = rnd() * Math.PI * 2, dist = (ki > 2 ? 12.5 : 14) + Math.pow(rnd(), ki > 2 ? 2.2 : 1.5) * (ki > 2 ? 60 : 125), x = sp.x + Math.cos(ang) * dist, z = sp.z + Math.sin(ang) * dist, gg = ground(x, z);
+        if (gg[1] < 12.5 || gg[0] > (ki > 2 ? 16 : 40) || gg[0] < -4.4 || blocked(x, z)) continue;
+        var s1 = 0.78 + rnd() * 0.6; dummy.position.set(x, gg[0] - 0.12, z); dummy.rotation.set((rnd() - 0.5) * 0.06, rnd() * 6.28, (rnd() - 0.5) * 0.06); dummy.scale.set(s1, s1 * (0.92 + rnd() * 0.3), s1); dummy.updateMatrix();
+        mesh.setMatrixAt(n, dummy.matrix); mesh.setColorAt(n, c.setHSL(0.33 + rnd() * 0.08, 0.18, 0.8 + rnd() * 0.2)); n++;
+      }
+      mesh.count = n; mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); placed += n;
+    });
+    var bushes = new InstancedMesh(bushGeo(), treeMat, phone ? 260 : 520), bn = 0, guard = 0;
+    while (bn < bushes.instanceMatrix.count && guard++ < 12000) {
+      var sb = samples[Math.floor(rnd() * N)], ab = rnd() * Math.PI * 2, db = 10.4 + Math.pow(rnd(), 1.8) * 70, xb = sb.x + Math.cos(ab) * db, zb = sb.z + Math.sin(ab) * db, gb = ground(xb, zb);
+      if (gb[1] < 10.2 || gb[0] > 22 || gb[0] < -4.6 || blocked(xb, zb)) continue;
+      var s3 = 0.6 + rnd() * 1.1; dummy.position.set(xb, gb[0] - 0.05, zb); dummy.rotation.set(0, rnd() * 6.28, 0); dummy.scale.set(s3, s3 * (0.7 + rnd() * 0.5), s3); dummy.updateMatrix(); bushes.setMatrixAt(bn, dummy.matrix); bushes.setColorAt(bn, c.setHSL(0.3 + rnd() * 0.1, 0.2, 0.78 + rnd() * 0.22)); bn++;
+    }
+    bushes.count = bn; bushes.castShadow = true; bushes.receiveShadow = true; scene.add(bushes);
+    /* grass tufts and small flowers on the meadow near the road */
+    var bladeTex = tex(128, 128, function (g, w, h) { g.clearRect(0, 0, w, h); for (var k = 0; k < 26; k++) { var x0 = 8 + rnd() * (w - 16), lean2 = (rnd() - 0.5) * 34, top2 = h * (0.08 + rnd() * 0.5), v2 = Math.round(150 + rnd() * 105); g.strokeStyle = "rgb(" + v2 + "," + v2 + "," + v2 + ")"; g.lineWidth = 2 + rnd() * 3; g.lineCap = "round"; g.beginPath(); g.moveTo(x0, h); g.quadraticCurveTo(x0 + lean2 * 0.3, h * 0.6, x0 + lean2, top2); g.stroke(); } });
+    var tuftG = mergeGeometries([new PlaneGeometry(1.5, 1.1), new PlaneGeometry(1.5, 1.1).rotateY(Math.PI / 2), new PlaneGeometry(1.5, 1.1).rotateY(Math.PI / 4)]); tuftG.translate(0, 0.5, 0);
+    var tufts = new InstancedMesh(tuftG, new MeshStandardMaterial({ map: bladeTex, alphaTest: 0.45, side: DoubleSide, roughness: 1, envMapIntensity: 0.2 }), phone ? 1500 : 3600), gn = 0; guard = 0;
+    while (gn < tufts.instanceMatrix.count && guard++ < 40000) {
+      var sg2 = samples[Math.floor(rnd() * N)], ag = rnd() * Math.PI * 2, dg = 9.2 + Math.pow(rnd(), 1.6) * 34, xg = sg2.x + Math.cos(ag) * dg, zg = sg2.z + Math.sin(ag) * dg, gg2 = ground(xg, zg);
+      if (gg2[1] < 9 || gg2[0] > 18 || gg2[0] < -4.8) continue;
+      var s4 = 0.5 + rnd() * 0.9; dummy.position.set(xg, gg2[0] - 0.04, zg); dummy.rotation.set(0, rnd() * 6.28, 0); dummy.scale.set(s4, s4 * (0.7 + rnd() * 0.7), s4); dummy.updateMatrix(); tufts.setMatrixAt(gn, dummy.matrix);
+      tufts.setColorAt(gn, rnd() < 0.08 ? c.set(rnd() < 0.5 ? 0xfff2a8 : 0xffffff) : c.setHSL(0.27 + rnd() * 0.1, 0.5, 0.34 + rnd() * 0.2)); gn++;
+    }
+    tufts.count = gn; tufts.receiveShadow = true; scene.add(tufts);
     var rocks = new InstancedMesh(new IcosahedronGeometry(1, 1), new MeshStandardMaterial({ color: 0x8a90a6, roughness: 0.9, flatShading: true, envMapIntensity: 0.3 }), 220), rn = 0; guard = 0;
     while (rn < 220 && guard++ < 6000) {
       var s2 = samples[Math.floor(rnd() * N)], a2 = rnd() * Math.PI * 2, d2 = 10.5 + rnd() * 60, x2 = s2.x + Math.cos(a2) * d2, z2 = s2.z + Math.sin(a2) * d2, g2 = ground(x2, z2);
