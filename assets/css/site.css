@@ -1,8 +1,8 @@
 /* grsajib.dev — tokens mirror the grsajib design system */
 @font-face{font-family:"GRS Signal";src:url("../fonts/GRSSignal-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"GRS Signal";src:url("../fonts/GRSSignal-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
-@font-face{font-family:"Instrument Sans";src:url("../fonts/instrument-sans-latin-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"Instrument Sans";src:url("../fonts/instrument-sans-latin-600-normal.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url("../fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url("../fonts/atkinson-hyperlegible-next-latin-600-normal.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
 
 :root{
   --paper:#F4F7FD;--surface:#FFFFFF;--wash:#E4EAFF;--wash-current:#D6F5FD;--line:#D3DBF0;
@@ -11,7 +11,7 @@
   --current:#00C8F0;--on-current:#0A1038;
   --ultra:#6A3BFF;--on-ultra:#FFFFFF;--focus:#6A3BFF;
   --font-display:"GRS Signal","Arial Rounded MT Bold",system-ui,sans-serif;
-  --font-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-body:"Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",sans-serif;
   --radius-control:12px;--radius-panel:28px;
   --pad:clamp(20px,5vw,64px);
   --sec:clamp(72px,7.2vw,104px);
@@ -33,6 +33,8 @@ h1,h2,h3,h4,p,figure,dl,dd{margin:0}
 img,video,svg{display:block;max-width:100%}
 a{color:var(--signal)}
 a:hover{color:var(--signal-deep)}
+.band a:not(.btn):hover{color:#C9D4FF}
+.contact a:not(.btn):hover{color:var(--on-signal)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
 ::selection{background:var(--signal);color:var(--on-signal)}
 [id]{scroll-margin-top:24px}
@@ -41,6 +43,7 @@ a:hover{color:var(--signal-deep)}
 .wrap{max-width:1200px;margin-inline:auto;padding-inline:var(--pad)}
 .skip{position:absolute;left:16px;top:-80px;z-index:10;background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:var(--radius-control);font-family:var(--font-display);text-decoration:none}
 .skip:focus{top:16px;color:var(--paper)}
+.skip:hover{color:var(--paper)}
 .icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
 .sprite{position:absolute;width:0;height:0;overflow:hidden}
 
@@ -271,7 +274,7 @@ html.lenis{scroll-behavior:auto}
 .journey{position:absolute;left:0;top:0;z-index:2;pointer-events:none;overflow:visible}
 .journey text{font-family:var(--font-display);font-weight:700;font-size:11.5px;letter-spacing:.02em;fill:var(--ink)}
 .journey__pin{fill:var(--signal);transform-box:fill-box;transform-origin:50% 100%;transition:fill .3s}
-.journey__pin.is-on{fill:#00B4DC;animation:jr-pop .55s cubic-bezier(.3,1.5,.5,1)}
+.journey__pin.is-on{fill:#00B4DC;animation:jr-pop .55s cubic-bezier(.16,1,.3,1)}
 @keyframes jr-pop{0%{transform:translateY(-12px) scale(.6)}100%{transform:none}}
 .journey__light{fill:#3A3E4C;animation:jr-light .12s linear both}
 @keyframes jr-light{from{fill:#3A3E4C}to{fill:#E5383B}}
@@ -339,7 +342,7 @@ html.lenis{scroll-behavior:auto}
 .stops .case__aside{grid-column:auto;grid-row:auto;padding-inline:0;padding-top:4px}
 .shot{margin:0;display:flex;flex-direction:column;gap:12px}
 .shot__frame{border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line),0 28px 48px -28px rgba(10,16,56,.38)}
-.shot__bar{display:flex;align-items:center;gap:6px;height:34px;padding-inline:14px;background:#EEF2FB;border-bottom:1px solid #D3DBF0;font-family:var(--font-display);font-size:12px;letter-spacing:.02em;color:#46527D}
+.shot__bar{display:flex;align-items:center;gap:6px;min-height:36px;padding:10px 14px;background:#EEF2FB;border-bottom:1px solid #D3DBF0;font-family:var(--font-display);font-size:12px;letter-spacing:.02em;color:#46527D}
 .shot__bar i{width:9px;height:9px;border-radius:50%;background:#C3CCE6}
 .shot__bar span{margin-left:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shot img{width:100%;height:auto}
