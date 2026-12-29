@@ -9,6 +9,8 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { Tree } from "./eztree/index.js";
+import { TextureLoader, Box3 } from "three";
 
 (function () {
   var canvas = document.getElementById("world");
@@ -57,7 +59,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
   var tg = new PlaneGeometry(680, 1260, phone ? 84 : 132, phone ? 170 : 260);
   tg.rotateX(-Math.PI / 2); tg.translate(0, 0, -470);
   var pos = tg.attributes.position, col = new Float32Array(pos.count * 3), c = new Color();
-  var MEADOW = new Color(0x4faa5e), MEADOW2 = new Color(0x86c964), DIRT = new Color(0x9c8f6a), ROCK = new Color(0x7d86a3), SNOW = new Color(0xffffff);
+  var MEADOW = new Color(0x5f8f47), MEADOW2 = new Color(0x86a653), DIRT = new Color(0x8f7f5c), ROCK = new Color(0x7d786f), SNOW = new Color(0xffffff);
   for (i = 0; i < pos.count; i++) {
     var gq = ground(pos.getX(i), pos.getZ(i)), hh = gq[0];
     pos.setY(i, hh);
@@ -65,7 +67,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   tg.computeVertexNormals();
-  var nrm = tg.attributes.normal, CLIFF = new Color(0x6b6f86), SAND = new Color(0xd8c79c), DEEP = new Color(0x3f8f52), FLOWER = new Color(0xc9dd7a);
+  var nrm = tg.attributes.normal, CLIFF = new Color(0x6f6a61), SAND = new Color(0xcbb688), DEEP = new Color(0x3c6b36), FLOWER = new Color(0x9fae58);
   for (i = 0; i < pos.count; i++) {
     var px0 = pos.getX(i), pz0 = pos.getZ(i), py0 = pos.getY(i), up0 = nrm.getY(i), patch = 0.5 + 0.5 * Math.sin(px0 * 0.045 + 1.7) * Math.cos(pz0 * 0.038 + 0.4);
     c.setRGB(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
@@ -80,11 +82,13 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
   for (i = 0; i < 16; i++) {
     var pg = new ConeGeometry(110 + rnd() * 90, 150 + rnd() * 130, 7, 3).toNonIndexed(), pp0 = pg.attributes.position, pc = new Float32Array(pp0.count * 3), ph = pg.parameters ? 0 : 0, top0 = -1e9, k0;
     for (k0 = 0; k0 < pp0.count; k0++) { pp0.setX(k0, pp0.getX(k0) + (rnd() - 0.5) * 26); pp0.setZ(k0, pp0.getZ(k0) + (rnd() - 0.5) * 26); top0 = Math.max(top0, pp0.getY(k0)); }
-    for (k0 = 0; k0 < pp0.count; k0++) { c.set(0x66708f).lerp(SNOW, smooth(top0 * 0.25, top0 * 0.7, pp0.getY(k0))); pc[k0 * 3] = c.r; pc[k0 * 3 + 1] = c.g; pc[k0 * 3 + 2] = c.b; }
+    for (k0 = 0; k0 < pp0.count; k0++) { c.set(0x6c6a66).lerp(SNOW, smooth(top0 * 0.25, top0 * 0.7, pp0.getY(k0))); pc[k0 * 3] = c.r; pc[k0 * 3 + 1] = c.g; pc[k0 * 3 + 2] = c.b; }
     pg.setAttribute("color", new BufferAttribute(pc, 3)); pg.computeVertexNormals();
     var pk = new Mesh(pg, peakMat), side0 = i % 2 ? 1 : -1; pk.position.set(side0 * (400 + rnd() * 170), 40 + rnd() * 30, 120 - i * 78 + rnd() * 40); pk.rotation.y = rnd() * 6; scene.add(pk);
   }
-  var grain = tex(256, 256, function (g, w, h) { g.fillStyle = "#e9e9e9"; g.fillRect(0, 0, w, h); speckle(g, w, h, 5200, 170, 255); }, 90, 170);
+  var TL = new TextureLoader();
+  function photo(file, rx, ry) { var t = TL.load("assets/img/world/" + file, function () { window.dispatchEvent(new Event("world:texture")); }); t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; }
+  var grain = photo("ground-detail.jpg", 120, 222);
   var land = new Mesh(tg, new MeshStandardMaterial({ vertexColors: true, map: grain, roughness: 1, metalness: 0, envMapIntensity: 0.3 }));
   land.receiveShadow = true; scene.add(land);
 
@@ -110,7 +114,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
   });
   var road = new Mesh(ribbon(-5.4, 5.4, 0.03, 14), new MeshStandardMaterial({ map: roadTex, roughness: 0.82, metalness: 0.02, envMapIntensity: 0.5, side: DoubleSide }));
   road.receiveShadow = true; scene.add(road);
-  var verge = new Mesh(ribbon(-7.6, 7.6, 0.0, 14), new MeshStandardMaterial({ color: 0x8f845f, roughness: 1, envMapIntensity: 0.2, side: DoubleSide })); verge.receiveShadow = true; scene.add(verge);
+  var verge = new Mesh(ribbon(-7.6, 7.6, 0.0, 7), new MeshStandardMaterial({ map: photo("dirt.jpg", 2.2, 1), color: 0xc9bfa6, roughness: 1, envMapIntensity: 0.2, side: DoubleSide })); verge.receiveShadow = true; scene.add(verge);
   var steel = new MeshStandardMaterial({ color: 0xc9d0dc, roughness: 0.32, metalness: 0.9, side: DoubleSide });
   [[8.4, 8.42], [-8.4, -8.42]].forEach(function (o) { var m = new Mesh(ribbon(o[0], o[1], 0.42, 4, 0.92), steel); m.castShadow = true; scene.add(m); });
   var dummy = new Object3D(), posts = new InstancedMesh(new BoxGeometry(0.12, 0.95, 0.12), steel, Math.floor(N / 4) * 2 + 2), pn = 0;
@@ -354,26 +358,44 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
       var g = mergeGeometries(parts.map(function (q) { q.deleteAttribute("uv"); return q; })); g.computeVertexNormals(); return g;
     }
     function bushGeo() { var parts = [blob(0.75, 0, 0.5, 0, 0x6fc070), blob(0.55, 0.6, 0.38, 0.2, 0x86cf6a), blob(0.5, -0.5, 0.35, -0.3, 0x5fb565)]; var g = mergeGeometries(parts.map(function (q) { q.deleteAttribute("uv"); return q; })); g.computeVertexNormals(); return g; }
-    var treeMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, envMapIntensity: 0.28, side: DoubleSide });
-    var KINDS = [conifer(11.5, 2.5, 9, 0.12), conifer(8.6, 2.2, 7, 0.05), conifer(5.6, 1.7, 5, 0.03), broadleaf(6.4, 0x8fd06a), broadleaf(5.2, 0xb7d66a)];
-    var SHARE = [0.34, 0.3, 0.14, 0.14, 0.08], TREES = phone ? 430 : 820, placed = 0;
-    KINDS.forEach(function (geo, ki) {
-      var want = Math.round(TREES * SHARE[ki]), mesh = new InstancedMesh(geo, treeMat, want), n = 0, guard = 0;
-      while (n < want && guard++ < 20000) {
-        var sp = samples[Math.floor(rnd() * N)], ang = rnd() * Math.PI * 2, dist = (ki > 2 ? 12.5 : 14) + Math.pow(rnd(), ki > 2 ? 2.2 : 1.5) * (ki > 2 ? 60 : 125), x = sp.x + Math.cos(ang) * dist, z = sp.z + Math.sin(ang) * dist, gg = ground(x, z);
-        if (gg[1] < 12.5 || gg[0] > (ki > 2 ? 16 : 40) || gg[0] < -4.4 || blocked(x, z)) continue;
-        var s1 = 0.78 + rnd() * 0.6; dummy.position.set(x, gg[0] - 0.12, z); dummy.rotation.set((rnd() - 0.5) * 0.06, rnd() * 6.28, (rnd() - 0.5) * 0.06); dummy.scale.set(s1, s1 * (0.92 + rnd() * 0.3), s1); dummy.updateMatrix();
-        mesh.setMatrixAt(n, dummy.matrix); mesh.setColorAt(n, c.setHSL(0.33 + rnd() * 0.08, 0.18, 0.8 + rnd() * 0.2)); n++;
-      }
-      mesh.count = n; mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); placed += n;
-    });
-    var bushes = new InstancedMesh(bushGeo(), treeMat, phone ? 260 : 520), bn = 0, guard = 0;
-    while (bn < bushes.instanceMatrix.count && guard++ < 12000) {
-      var sb = samples[Math.floor(rnd() * N)], ab = rnd() * Math.PI * 2, db = 10.4 + Math.pow(rnd(), 1.8) * 70, xb = sb.x + Math.cos(ab) * db, zb = sb.z + Math.sin(ab) * db, gb = ground(xb, zb);
-      if (gb[1] < 10.2 || gb[0] > 22 || gb[0] < -4.6 || blocked(xb, zb)) continue;
-      var s3 = 0.6 + rnd() * 1.1; dummy.position.set(xb, gb[0] - 0.05, zb); dummy.rotation.set(0, rnd() * 6.28, 0); dummy.scale.set(s3, s3 * (0.7 + rnd() * 0.5), s3); dummy.updateMatrix(); bushes.setMatrixAt(bn, dummy.matrix); bushes.setColorAt(bn, c.setHSL(0.3 + rnd() * 0.1, 0.2, 0.78 + rnd() * 0.22)); bn++;
+    var treeMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.2, side: DoubleSide });
+    /* near the road: trees grown by the open-source ez-tree generator, with real bark and leaf textures */
+    function grown(preset, height, leaves) {
+      var t = new Tree(); t.loadPreset(preset);
+      var pine = t.options.type === "evergreen";
+      t.options.leaves.count = Math.max(3, Math.round(t.options.leaves.count * leaves * (pine ? 1.5 : 1.15))); t.options.leaves.size *= pine ? 1.7 : 1.25; t.options.leaves.alphaTest = pine ? 0.1 : 0.25; t.generate();
+      var bb = new Box3().setFromBufferAttribute(t.branchesMesh.geometry.attributes.position);
+      t.branchesMesh.material.shininess = 4; t.leavesMesh.material.shininess = 6;
+      return { b: t.branchesMesh, l: t.leavesMesh, k: height / Math.max(1, bb.max.y) };
     }
-    bushes.count = bn; bushes.castShadow = true; bushes.receiveShadow = true; scene.add(bushes);
+    var NEAR = [["Oak Medium", 10.5, phone ? 0.5 : 0.85, 0.36], ["Ash Medium", 12, phone ? 0.5 : 0.85, 0.3], ["Oak Small", 6.5, phone ? 0.5 : 0.85, 0.2], ["Ash Small", 7, phone ? 0.5 : 0.85, 0.14], ["Bush 1", 2.2, phone ? 0.5 : 0.8, 0.14]];
+    var NEARN = phone ? 60 : 150;
+    NEAR.forEach(function (q, ki) {
+      var kind = grown(q[0], q[1], q[2]), want = Math.round(NEARN * q[3] * (ki === 4 ? 2.4 : 1)), mats = [], n = 0, guard = 0, bush = ki === 4;
+      while (n < want && guard++ < 20000) {
+        var sp = samples[Math.floor(rnd() * N)], ang = rnd() * Math.PI * 2, dist = (bush ? 10.6 : 15) + Math.pow(rnd(), 1.7) * (bush ? 40 : 62), x = sp.x + Math.cos(ang) * dist, z = sp.z + Math.sin(ang) * dist, gg = ground(x, z);
+        if (gg[1] < (bush ? 10.4 : 14.5) || gg[0] > 20 || gg[0] < -4.4 || blocked(x, z)) continue;
+        var s1 = kind.k * (0.8 + rnd() * 0.45); dummy.position.set(x, gg[0] - 0.1, z); dummy.rotation.set(0, rnd() * 6.28, 0); dummy.scale.set(s1, s1 * (0.92 + rnd() * 0.2), s1); dummy.updateMatrix(); mats.push(dummy.matrix.clone()); n++;
+      }
+      [kind.b, kind.l].forEach(function (m, mi) {
+        var im = new InstancedMesh(m.geometry, m.material, mats.length); mats.forEach(function (mx, k) { im.setMatrixAt(k, mx); });
+        im.castShadow = !(phone && mi === 1); im.receiveShadow = true; scene.add(im);
+      });
+    });
+    /* conifers: boughed pines among the leafy trees near the road, and a far forest softened by the haze */
+    var KINDS = [conifer(11.5, 2.5, 9, 0.12), conifer(8.6, 2.2, 7, 0.05), conifer(5.6, 1.7, 5, 0.03)];
+    [[phone ? 110 : 240, 15, 62, 14.5, true, 0.62], [phone ? 240 : 480, 72, 110, 66, false, 0.42]].forEach(function (zone) {
+      KINDS.forEach(function (geo) {
+        var want = Math.round(zone[0] / 3), mesh = new InstancedMesh(geo, treeMat, want), n = 0, guard = 0;
+        while (n < want && guard++ < 20000) {
+          var sp = samples[Math.floor(rnd() * N)], ang = rnd() * Math.PI * 2, dist = zone[1] + Math.pow(rnd(), 1.4) * zone[2], x = sp.x + Math.cos(ang) * dist, z = sp.z + Math.sin(ang) * dist, gg = ground(x, z);
+          if (gg[1] < zone[3] || gg[0] > 42 || gg[0] < -4.4 || (zone[4] && blocked(x, z))) continue;
+          var s1 = 0.9 + rnd() * 0.7; dummy.position.set(x, gg[0] - 0.12, z); dummy.rotation.set(0, rnd() * 6.28, 0); dummy.scale.set(s1, s1 * (0.92 + rnd() * 0.3), s1); dummy.updateMatrix();
+          mesh.setMatrixAt(n, dummy.matrix); mesh.setColorAt(n, c.setHSL(0.36 + rnd() * 0.05, 0.25, zone[5] + rnd() * 0.16)); n++;
+        }
+        mesh.count = n; mesh.castShadow = zone[4]; mesh.receiveShadow = true; scene.add(mesh);
+      });
+    });
     /* grass tufts and small flowers on the meadow near the road */
     var bladeTex = tex(128, 128, function (g, w, h) { g.clearRect(0, 0, w, h); for (var k = 0; k < 26; k++) { var x0 = 8 + rnd() * (w - 16), lean2 = (rnd() - 0.5) * 34, top2 = h * (0.08 + rnd() * 0.5), v2 = Math.round(150 + rnd() * 105); g.strokeStyle = "rgb(" + v2 + "," + v2 + "," + v2 + ")"; g.lineWidth = 2 + rnd() * 3; g.lineCap = "round"; g.beginPath(); g.moveTo(x0, h); g.quadraticCurveTo(x0 + lean2 * 0.3, h * 0.6, x0 + lean2, top2); g.stroke(); } });
     var tuftG = mergeGeometries([new PlaneGeometry(1.5, 1.1), new PlaneGeometry(1.5, 1.1).rotateY(Math.PI / 2), new PlaneGeometry(1.5, 1.1).rotateY(Math.PI / 4)]); tuftG.translate(0, 0.5, 0);
@@ -449,6 +471,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
   window.addEventListener("resize", size);
   if ("ResizeObserver" in window) new ResizeObserver(function () { measure(); ask(); }).observe(document.body);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) ask(); });
+  window.addEventListener("world:texture", function () { shown = shown < 0 ? -1 : shown; if (!raf) raf = window.requestAnimationFrame(tick); });
   canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); root.classList.remove("world-on"); });
   size();
   root.classList.add("world-on");
