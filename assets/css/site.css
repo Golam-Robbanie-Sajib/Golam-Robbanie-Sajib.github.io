@@ -450,17 +450,18 @@ b,strong{font-weight:600}
 .has-scene .hero::before{-webkit-mask-image:linear-gradient(0deg,transparent 0,#000 24%);mask-image:linear-gradient(0deg,transparent 0,#000 24%)}
 /* panes of glass, tinted by the hour behind them: pale morning, plum dusk, navy night */
 .has-scene main{overflow-x:clip}
-.has-scene .sheet#sheet-a{--glass:#F1F7FC;--glass-a:80%;--rim:rgba(255,255,255,.75);--line:rgba(10,16,56,.16);--ink-soft:#3C4871}
-.has-scene .band{--glass:#1D0F3A;--glass-a:70%;--rim:rgba(255,214,196,.30)}
-.has-scene .glass--night{--glass:#060B22;--glass-a:68%;--rim:rgba(174,200,255,.26);--signal-ink:#9DB0FF;--signal:#7A93FF;--signal-deep:#C9D4FF;--on-signal:#070B1F;--surface:#0F1533;--line:rgba(200,214,255,.20);--ink:#EEF2FF;--ink-soft:#BDC7EA;--current:#2AD4F5;--focus:#A58BFF;color:var(--ink);color-scheme:dark}
-[data-theme="dark"].has-scene .sheet#sheet-a{--glass:#070B1F;--glass-a:78%;--rim:rgba(174,200,255,.22);--line:rgba(200,214,255,.18);--ink-soft:#BDC7EA}
+.has-scene .sheet#sheet-a{--glass:#F1F7FC;--glass-a:58%;--lift:1.45;--signal-ink:#1027A6;--signal-deep:#0A1038;--rim:rgba(255,255,255,.75);--line:rgba(10,16,56,.20);--ink-soft:#212B55}
+.has-scene .band{--glass:#1D0F3A;--glass-a:44%;--lift:.62;--rim:rgba(255,214,196,.30)}
+.has-scene .glass--night{--glass:#060B22;--glass-a:40%;--lift:.72;--rim:rgba(174,200,255,.26);--signal-ink:#B0C0FF;--signal:#7A93FF;--signal-deep:#C9D4FF;--on-signal:#070B1F;--surface:#0F1533;--line:rgba(200,214,255,.20);--ink:#EEF2FF;--ink-soft:#BDC7EA;--current:#2AD4F5;--focus:#A58BFF;color:var(--ink);color-scheme:dark}
+[data-theme="dark"].has-scene .sheet#sheet-a{--glass:#070B1F;--lift:.42;--rim:rgba(174,200,255,.22);--line:rgba(200,214,255,.18);--ink-soft:#BDC7EA}
 .has-scene .sheet#sheet-a,.has-scene .band,.has-scene .glass--night{background:color-mix(in srgb,var(--glass) var(--glass-a),transparent);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px color-mix(in srgb,var(--rim) 55%,transparent),0 28px 64px -28px rgba(6,10,36,.5)}
 .has-scene .glass--night{margin-inline:clamp(8px,2vw,32px);border-radius:24px;overflow:clip}
 .has-scene .band .split{border-top-color:rgba(255,230,220,.5)}
 .has-scene .band .split__label p,.has-scene .say p{color:#E4DDF2}
 .has-scene .say li{border-top-color:rgba(255,230,220,.2)}
-.has-scene .sheet#sheet-a,.has-scene .band,.has-scene .glass--night{-webkit-backdrop-filter:blur(var(--blur,22px)) saturate(1.3);backdrop-filter:blur(var(--blur,22px)) saturate(1.3)}
-@media (max-width:899px){.has-scene{--blur:12px}.has-scene .sheet#sheet-a{--glass-a:84%}.has-scene .band{--glass-a:76%}.has-scene .glass--night{--glass-a:74%}}
+.has-scene .sheet#sheet-a,.has-scene .band,.has-scene .glass--night{-webkit-backdrop-filter:blur(var(--blur,12px)) brightness(var(--lift,1)) saturate(1.25);backdrop-filter:blur(var(--blur,12px)) brightness(var(--lift,1)) saturate(1.25)}
+@media (max-width:899px){.has-scene{--blur:10px}.has-scene .sheet#sheet-a{--glass-a:62%}.has-scene .band{--glass-a:52%}.has-scene .glass--night{--glass-a:48%}}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.has-scene .sheet#sheet-a,.has-scene .band,.has-scene .glass--night{--glass-a:90%}}
 @media (prefers-reduced-transparency:reduce){.has-scene .sheet#sheet-a,.has-scene .band,.has-scene .glass--night{--glass-a:100%}}
 .has-scene:not(.world-on) .sheet#sheet-a,.has-scene:not(.world-on) .band,.has-scene:not(.world-on) .glass--night{--glass-a:100%}
 /* ---------------------------------------------------------------- one system for the scene page
@@ -539,7 +540,7 @@ b,strong{font-weight:600}
 .has-scene .way .label{margin-top:auto;padding-top:0}
 .has-scene .stops .case .tile,.has-scene .shot__frame,.has-scene .about img{border-radius:16px;box-shadow:-12px 24px 48px -24px var(--fall),inset 0 1px 0 rgba(255,255,255,.22)}
 .has-scene .band .say__proof,.has-scene .say li:hover h3{color:#8BE9FB}
-[data-theme="dark"].has-scene .sheet#sheet-a{--glass-a:88%;--signal-ink:#B4C3FF}
+[data-theme="dark"].has-scene .sheet#sheet-a{--glass-a:52%;--signal-ink:#B4C3FF;--signal-deep:#DCE4FF}
 @media (max-height:480px){.has-scene{--t-hero:48px}}
 /* layer 3: controls */
 .has-scene .motion{border-radius:12px;background:rgba(10,16,56,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),-4px 8px 16px -8px rgba(10,16,56,.5)}
