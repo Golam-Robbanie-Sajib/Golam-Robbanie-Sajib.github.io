@@ -2,24 +2,24 @@
    so a few small drawing passes can move the sun, the water and the lamps. Beside the road stand the signal's four
    stages: sound, the pieces it breaks into, a model, and the apps that come out. No 3D library. */
 import SIGNAL from "./signal.json";
+import * as LAND from "./hills.js";
 (function () {
   "use strict";
   var root = document.documentElement, canvas = document.getElementById("scene");
   if (!canvas) return;
-  var gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
+  var gl = canvas.getContext("webgl2", { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: "low-power" });
   if (!gl) return;
   var small = Math.min(window.innerWidth, window.innerHeight) < 600 && window.innerWidth < 900;
   var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  var VERT = "#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+  var VERT = "#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,1.,1.);}";
   var FRAG = `#version 300 es
 precision highp float;
 out vec4 frag;
-uniform vec2 uRes; uniform float uT, uZoom, uCoast, uMid, uFar, uShore, uRoad, uCloud, uSpeed, uLift, uGust;
+uniform vec2 uRes; uniform float uT, uZoom, uCloud, uLift, uCam, uWide; uniform vec3 uLand;
 uniform vec3 uZen, uMidS, uHor, uKey, uAmb, uRim, uHaze, uSunC; uniform float uLamp, uStars, uHazeK, uExp; uniform vec2 uSun; uniform float uMoon;
-uniform sampler2D tCloud, tFar, tMid, tCoast, tShore, tRoad;
-const float YW = .420;                                   /* the waterline, in screen heights from the bottom */
-const vec3 LAMP = vec3(1.55, .92, .42);
+uniform sampler2D tCloud;
+const float YW = .420, HOR = ${LAND.HOR}, F = ${LAND.F}, EYE = ${LAND.EYE}, FAR = ${LAND.FAR}.;   /* where the sky's colours start; then the horizon, lens and camera of the land */
 float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
 vec3 lin(vec3 c){ return c*(c*(c*.305306011+.682171111)+.012522878); }
@@ -28,7 +28,6 @@ vec4 tap(sampler2D t, vec2 uv, out vec3 d){
   float h = float(textureSize(t, 0).y)*.5, v = clamp(1.-uv.y, .75/h, 1.-.75/h)*.5;
   vec4 c = textureLod(t, vec2(uv.x, v), 0.); d = textureLod(t, vec2(uv.x, v+.5), 0.).rgb; d *= d; c.rgb = lin(c.rgb); return c;
 }
-vec3 lit(vec3 c, vec3 d, float key, float rim, float lamp){ return c*(uAmb+uKey*d.r*4.*key)+uRim*d.g*rim+LAMP*d.b*uLamp*lamp; }
 void over(inout vec3 col, vec3 c, float a){ col = mix(col, c, a); }
 vec3 sky(vec2 q){
   float h = clamp((q.y-YW)/.58, 0., 1.);
@@ -40,56 +39,29 @@ vec3 sky(vec2 q){
   if (uStars > .01) { vec2 g = q*78.; vec2 i = floor(g); float n = hash(i); vec2 o = vec2(hash(i+7.1), hash(i+3.7))*.7+.15; float tw = .65+.35*sin(uT*(1.+n*2.)+n*60.); c += uStars*smoothstep(.955, 1., n)*smoothstep(.10, .0, length(fract(g)-o))*tw*smoothstep(.02, .3, h)*(1.-disc)*1.3; }
   return c;
 }
-vec3 back(vec2 q, float detail){
-  vec3 col = sky(q), d; vec4 c;
-  c = tap(tCloud, vec2((q.x+uCloud)/3.9, (q.y-YW-.02)/.60), d);
-  { vec3 k = uKey*(d.r*1.02)+uAmb*c.rgb*1.05+uRim*d.g*.62; k = mix(k, uHaze, .16+.26*smoothstep(.62, .40, q.y)); over(col, k, smoothstep(.02, .95, c.a)*.96); }
-  c = tap(tFar, vec2((q.x+uFar)/4.5, (q.y-.371)/.516), d);
-  { vec3 k = lit(c.rgb, d, .30, .5, 0.); float hz = clamp(uHazeK*(.86-.55*smoothstep(YW, YW+.22, q.y)), 0., 1.); over(col, mix(k, uHaze, hz), c.a); }
-  c = tap(tMid, vec2((q.x+uMid)/4.1, (q.y-.374)/.400), d);
-  { vec3 k = lit(c.rgb, d, .34, .8, 0.); float hz = clamp(uHazeK*(.52-.40*smoothstep(YW, YW+.12, q.y)), 0., 1.); over(col, mix(k, uHaze, hz), c.a); }
-  return col;
-}
-void coast(inout vec3 col, vec2 q){
-  vec3 d; vec4 c = tap(tCoast, vec2((q.x+uCoast)/6.4, (q.y-.363)/.422), d);
-  vec3 k = lit(c.rgb, d, .32, .8, 1.25); float hz = clamp(uHazeK*(.24-.12*smoothstep(YW, YW+.2, q.y)), 0., 1.); over(col, mix(k, uHaze, hz)+LAMP*d.b*uLamp*.5, c.a);
-}
 void main(){
-  vec2 q = gl_FragCoord.xy/uRes.y; q.y = q.y/uZoom+uLift; q.x /= uZoom;
-  vec3 col, d; vec4 c;
-  if (q.y >= YW) { col = back(q, 1.); coast(col, q); }
-  else {
-    /* the sea: a rippled mirror of everything above it */
-    float dep = YW-q.y, per = 1./(dep+.012);
-    vec2 w = vec2((q.x+uCoast)*per*.55, per*1.25); float n = noise(w*vec2(1., 2.2)+vec2(uT*.35, uT*.9))-.5, n2 = noise(w*vec2(2.6, 5.)+vec2(-uT*.5, uT*1.5))-.5;
-    float rip = n*.65+n2*.45; vec2 m = vec2(q.x+rip*dep*.55, 2.*YW-q.y+dep*.35+abs(rip)*dep*1.9);
-    col = back(m, 0.); vec3 b = col; coast(b, m); col = b;
-    float fr = mix(.80, .46, smoothstep(0., .11, dep)); vec3 body = mix(vec3(.012, .085, .125), uHaze*vec3(.18, .42, .50), .42)*(.35+dot(uAmb, vec3(.6)))+uKey*vec3(.004, .035, .04);
-    col = mix(body, col, fr); float glit = smoothstep(.16, .52, rip)*exp(-pow((q.x-uSun.x)*(4.5-dep*9.), 2.)); col += uSunC*glit*(.9-.35*uMoon)*smoothstep(0., .02, dep);
-    col += (uKey*.10+uAmb*.05)*smoothstep(.30, .55, rip)*smoothstep(.0, .05, dep);
-    coast(col, q);
-  }
-  /* the near shore: palms, trees, grass, with a breath of wind */
-  if (q.y < .60 && q.y > .19) {
-    float v = (q.y-.208)/.3613; float sw = sin(uT*1.15+(q.x+uShore)*5.)*.55+sin(uT*2.3+(q.x+uShore)*11.)*.25; float bend = max(0., v-.34); 
-    c = tap(tShore, vec2((q.x+uShore+sw*uGust*bend*bend*.020)/3.7, v), d); over(col, mix(lit(c.rgb, d, .36, 1., 0.), uHaze, uHazeK*.07), c.a);
-  }
-  /* the road */
-  float fog = 0.;
-  if (q.y < .57) {
-    float v = (q.y-.02)/.545; vec3 dd; vec4 cc; c = vec4(0); d = vec3(0); float bl = clamp(uSpeed*.010, 0., .028);
-    if (v < .010) v = .036;
-    for (int i = 0; i < 4; i++) { cc = tap(tRoad, vec2((q.x+uRoad+(float(i)-1.5)*bl)/4.555, v), dd); c += vec4(cc.rgb*cc.a, cc.a)*.25; d += dd*cc.a*.25; }
-    vec3 rc = c.rgb/max(c.a, .001), rd = d/max(c.a, .001); vec3 k = lit(rc, rd, .36, .55, 1.); over(col, k, c.a);
-    /* lamp heads bloom at night */
-    float lx = fract((q.x+uRoad)/4.555*2.)-.5; vec2 lp = vec2(lx*2.2775, q.y-.4495); col += LAMP*uLamp*(.020/(dot(lp, lp)*70.+.03))*.28;
+  vec2 q = gl_FragCoord.xy/uRes.y; q.y = q.y/uZoom+uLift; q.x /= uZoom; vec3 col, d;
+  if (q.y >= HOR) {
+    col = sky(q); vec4 c = tap(tCloud, vec2((q.x+uCloud)/3.9, (q.y-YW-.02)/.60), d);
+    vec3 k = uKey*(d.r*1.02)+uAmb*c.rgb*1.05+uRim*d.g*.62; k = mix(k, uHaze, .16+.26*smoothstep(.62, .40, q.y)); over(col, k, smoothstep(.02, .95, c.a)*.96); col = mix(col, uLand, .55*smoothstep(.09, 0., q.y-HOR));
+  } else {
+    /* the floor: where this pixel meets the ground, in metres */
+    float D = F*EYE/max(.0008, HOR-q.y), y = D-FAR, x = (q.x-uWide*.5)*D/F+uCam, px = D/(F*uRes.y*uZoom); vec3 lit = (uAmb*.92+uKey*.50+uRim*.03)*(1.-.45*uLamp), a = vec3(.46, .64, 1.);
+    float strip = smoothstep(-3.05-px, -3.05+px, y)*smoothstep(2.3+px, 2.3-px, y); a = mix(a, vec3(.19, .32, .84), strip*.88);
+    float lip = smoothstep(.10+px, .10-px, abs(y+3.12)); a = mix(a, vec3(1.), lip*.45); a *= 1.-.10*smoothstep(-3.1, -9., y);
+    float kerb = smoothstep(.17+px, .17-px, abs(y-2.05)); a = mix(a, mix(vec3(.93, .96, 1.), vec3(.014, .05, 1.), step(.5, fract(x/6.4))), kerb);
+    col = a*lit; float fres = pow(1.-clamp(EYE/length(vec2(D, EYE)), 0., 1.), 3.)*.30*(1.-.6*uLamp); col = mix(col, uHor*.55+uMidS*.35, fres*(1.-kerb));
+    col *= mix(1., .62, smoothstep(5.5, 11., y)*smoothstep(13., 11., y));
+    /* the signal running along the path */
+    float run = fract(x/5.4-uT*.16), dash = smoothstep(.0, .02+px*.2, run)*smoothstep(.58, .56-px*.2, run)*smoothstep(.07+px, .07-px*.5, abs(y+2.1)), halo = smoothstep(.0, .29, run)*smoothstep(.58, .29, run)*exp(-abs(y+2.1)*2.2); col += vec3(0., .62, .95)*(dash*(.30+uLamp*1.1)+halo*uLamp*.10);
+    col = mix(col, uLand, 1.-exp(-max(0., D-50.)/430.));
   }
   /* film response, then a grain fine enough to hide banding */
   col *= uExp; col = (col*(2.51*col+.03))/(col*(2.43*col+.59)+.14); col = pow(clamp(col, 0., 1.), vec3(1./2.2)); col += (hash(gl_FragCoord.xy+fract(uT)*61.)-.5)/160.;
   frag = vec4(col, 1.);
 }`;
 
-  /* everything that stands on the road, and the soft grass at the lens: small quads drawn over the view */
+  /* everything that stands on the road, as small quads drawn over the view */
   var QVERT = `#version 300 es
 layout(location=0) in vec2 aQ; layout(location=1) in vec2 aUv; layout(location=2) in vec4 aM;
 uniform vec2 uRes; uniform float uZoom, uLift; out vec2 q; out vec2 uv; out vec4 m;
@@ -97,8 +69,8 @@ void main(){ q = aQ; uv = aUv; m = aM; vec2 s = vec2(aQ.x*uZoom*uRes.y/uRes.x, (
   var QFRAG = `#version 300 es
 precision highp float;
 in vec2 q; in vec2 uv; in vec4 m; out vec4 frag;     /* m: what it is, how solid, how lit, where along its element */
-uniform float uT, uGust, uFront, uRoad, uLamp, uExp; uniform vec3 uKey, uAmb, uRim; uniform sampler2D tSignal, tGround, tFront;
-const vec3 LAMP = vec3(1.55, .92, .42);
+uniform float uT, uLamp, uExp; uniform vec3 uKey, uAmb, uRim; uniform sampler2D tSignal, tGround;
+const vec3 GLOW = vec3(.55, .85, 1.25);
 vec3 lin(vec3 c){ return c*(c*(c*.305306011+.682171111)+.012522878); }
 vec3 film(vec3 c){ c *= uExp; c = (c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c, 0., 1.), vec3(1./2.2)); }
 void main(){
@@ -106,13 +78,8 @@ void main(){
     vec3 s = texture(tGround, uv).rgb; float kl = dot(uKey, vec3(.33)); float a = 1.-(1.-s.r*.74)*(1.-s.g*.60*clamp(kl*1.4, 0., 1.)*(1.-s.r)); a *= m.y; frag = vec4(vec3(.035, .05, .13)*a, a); return;
   }
   if (m.x < 1.5) { float r = length(uv); float a = exp(-r*r*3.2)*smoothstep(1., .6, r)*m.y*uLamp; frag = vec4(vec3(.20, .40, .62)*a*.5, 0.); return; }   /* light a screen or a model throws on the road */
-  if (m.x > 6.5) {                                   /* grass, out of focus */
-    float v = (q.y+.030)/.200, s = sin(uT*1.4+(q.x+uFront)*3.)*uGust*v*v*.012; float h = float(textureSize(tFront, 0).y)*.5; vec2 t = vec2((q.x+uFront+s)/4.545, clamp(1.-max(v, .01), .75/h, 1.-.75/h)*.5);
-    vec4 c = textureLod(tFront, t, 0.); vec3 d = textureLod(tFront, t+vec2(0., .5), 0.).rgb; d *= d; vec3 k = (lin(c.rgb)*(uAmb+uKey*d.r*1.2)+uRim*d.g*.7)*.82; frag = vec4(film(k)*c.a, c.a); return;
-  }
   vec4 c = texture(tSignal, uv); if (c.a < .004) discard; vec3 d = texture(tSignal, uv+vec2(0., .5)).rgb; d *= d; c.rgb = lin(c.rgb);
-  float lx = (fract((q.x+uRoad)/4.555*2.)-.5)*2.2775*2.4, pass = exp(-lx*lx);
-  vec3 k = c.rgb*(uAmb*(1.2+uLamp*1.5)+uKey*d.r*1.44)+uRim*d.g*1.2+c.rgb*LAMP*uLamp*(.07+.5*pass);
+  vec3 k = c.rgb*(uAmb*(1.2+uLamp*1.5)+uKey*d.r*1.44)+uRim*d.g*1.2+c.rgb*GLOW*uLamp*.10;
   if (m.x < 2.5) k += vec3(.80, .97, 1.15)*d.b*(.14+uLamp*.95);
   else if (m.x < 3.5) { float w = fract(uT*.36)*1.7-.35, g = exp(-pow((m.w-w)*7., 2.)); k += mix(vec3(.75, .95, 1.15), vec3(.10, .90, 1.25), g*.8)*d.b*(.12+uLamp*.55+g*(1.1+uLamp*1.7)*step(.001, uT)); }
   else if (m.x < 4.5) k = k*mix(.24, 1., m.z)+c.rgb*d.b*(.10+uLamp*.85)*m.z;
@@ -125,15 +92,19 @@ void main(){
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn("scene:", gl.getProgramInfoLog(p), gl.getShaderInfoLog(fs)); return null; }
     var at = {}; return { use: function () { gl.useProgram(p); }, u: function (n) { return n in at ? at[n] : (at[n] = gl.getUniformLocation(p, n)); } };
   }
-  var view = program(VERT, FRAG), props = program(QVERT, QFRAG); if (!view || !props) return;
+  var view = program(VERT, FRAG), props = program(QVERT, QFRAG), land = program(LAND.VERT, LAND.FRAG); if (!view || !props || !land) return;
   var STEP = 8, MAX = 90, quads = new Float32Array(MAX * 6 * STEP), used = 0;
   var full = gl.createVertexArray(); gl.bindVertexArray(full); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   var list = gl.createVertexArray(), listBuf = gl.createBuffer(); gl.bindVertexArray(list); gl.bindBuffer(gl.ARRAY_BUFFER, listBuf); gl.bufferData(gl.ARRAY_BUFFER, quads.byteLength, gl.DYNAMIC_DRAW);
   [[0, 2, 0], [1, 2, 8], [2, 4, 16]].forEach(function (a) { gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, STEP * 4, a[2]); });
+  /* three faces of a bar: front, top, and whichever side is turned to the camera */
+  var box = gl.createVertexArray(), rowBuf = gl.createBuffer(), bars = 0, rowsOf = null, table = [gl.createTexture(), gl.createTexture()], built = "";
+  gl.bindVertexArray(box); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([[[-1, -1, 0], [1, -1, 0], [1, -1, 1], [-1, -1, 1]], [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], [[1, -1, 0], [1, 1, 0], [1, 1, 1], [1, -1, 1]]].map(function (f) { return [0, 1, 2, 0, 2, 3].map(function (i) { return f[i]; }); }).flat(2)), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, rowBuf); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   /* ---- the pictures ---- */
-  var LAYERS = [["tCloud", "clouds", 1], ["tFar", "far", 2], ["tMid", "mid", 1], ["tCoast", "coast", 2], ["tShore", "shore", 1], ["tRoad", "road", 1], ["tFront", "front", 1], ["tSignal", "signal", 0], ["tGround", "ground", 0]];
+  var LAYERS = [["tCloud", "clouds", 1], ["tSignal", "signal", 0], ["tGround", "ground", 0]];
   var left = LAYERS.length, failed = false;
   LAYERS.forEach(function (l, i) {
     var im = new Image(); im.decoding = "async";
@@ -149,11 +120,11 @@ void main(){
 
   /* ---- one day, told over the length of the page: hero, three beats, contact ---- */
   var DAY = [
-    { zen: [.13, .40, .86], mids: [.40, .70, .95], hor: [.86, .94, .98], key: [1.30, 1.16, .92], amb: [.44, .54, .68], rim: [.10, .10, .08], haze: [.70, .84, .94], sun: [1.0, .93, .78], pos: [.92, .90], lamp: 0, stars: 0, hz: .80, exp: .86, moon: 0 },
-    { zen: [.06, .29, .80], mids: [.24, .58, .93], hor: [.72, .89, .98], key: [1.46, 1.34, 1.10], amb: [.42, .53, .68], rim: [.12, .12, .10], haze: [.56, .77, .92], sun: [1.0, .95, .84], pos: [.80, 1.02], lamp: 0, stars: 0, hz: .66, exp: .86, moon: 0 },
-    { zen: [.13, .15, .44], mids: [.92, .30, .30], hor: [1.55, .62, .14], key: [.42, .17, .08], amb: [.31, .25, .43], rim: [2.7, 1.12, .36], haze: [1.02, .42, .22], sun: [1.9, .90, .30], pos: [.585, .640], lamp: .30, stars: 0, hz: .62, exp: .88, moon: 0 },
-    { zen: [.018, .034, .17], mids: [.13, .10, .30], hor: [.92, .27, .30], key: [.02, .02, .05], amb: [.105, .105, .25], rim: [.55, .20, .32], haze: [.26, .13, .27], sun: [.9, .30, .30], pos: [.60, .33], lamp: .85, stars: .35, hz: .62, exp: 1.0, moon: 0 },
-    { zen: [.003, .010, .050], mids: [.008, .036, .105], hor: [.022, .125, .19], key: [.030, .055, .105], amb: [.030, .054, .120], rim: [.12, .20, .34], haze: [.018, .075, .135], sun: [.80, .90, 1.0], pos: [.90, .80], lamp: 1, stars: 1, hz: .55, exp: 1.18, moon: 1 }
+    { zen: [.13, .40, .86], mids: [.40, .70, .95], hor: [.86, .94, .98], key: [1.30, 1.16, .92], amb: [.44, .54, .68], rim: [.10, .10, .08], haze: [.70, .84, .94], land: [.62, .80, .95], from: [-.485, -.62, .616], dusk: 0, sun: [1.0, .93, .78], pos: [.92, .90], lamp: 0, stars: 0, hz: .80, exp: .86, moon: 0 },
+    { zen: [.06, .29, .80], mids: [.24, .58, .93], hor: [.72, .89, .98], key: [1.46, 1.34, 1.10], amb: [.42, .53, .68], rim: [.12, .12, .10], haze: [.56, .77, .92], land: [.56, .76, .95], from: [-.485, -.62, .616], dusk: 0, sun: [1.0, .95, .84], pos: [.80, 1.02], lamp: 0, stars: 0, hz: .66, exp: .86, moon: 0 },
+    { zen: [.13, .15, .44], mids: [.92, .30, .30], hor: [1.55, .62, .14], key: [.42, .17, .08], amb: [.31, .25, .43], rim: [2.7, 1.12, .36], haze: [1.02, .42, .22], land: [.62, .27, .30], from: [.849, .451, .276], dusk: 1, sun: [1.9, .90, .30], pos: [.585, .640], lamp: .30, stars: 0, hz: .62, exp: .88, moon: 0 },
+    { zen: [.018, .034, .17], mids: [.13, .10, .30], hor: [.92, .27, .30], key: [.02, .02, .05], amb: [.105, .105, .25], rim: [.55, .20, .32], haze: [.26, .13, .27], land: [.19, .095, .25], from: [.70, .30, .65], dusk: 1, sun: [.9, .30, .30], pos: [.60, .33], lamp: .85, stars: .35, hz: .62, exp: 1.0, moon: 0 },
+    { zen: [.003, .010, .050], mids: [.008, .036, .105], hor: [.022, .125, .19], key: [.030, .055, .105], amb: [.030, .054, .120], rim: [.12, .20, .34], haze: [.018, .075, .135], land: [.012, .050, .115], from: [.478, -.569, .669], dusk: 0, sun: [.80, .90, 1.0], pos: [.90, .80], lamp: 1, stars: 1, hz: .55, exp: 1.18, moon: 1 }
   ];
   /* What stands where, on a 1440 by 810 page: [element, left, width]. A phone gets one element, large.
      S sound, P pieces, M model, A apps. */
@@ -164,6 +135,7 @@ void main(){
   var PIECES = SIGNAL.pieces.map(function (p, i) { var x = p[4] + p[6] / 2; return { u: p, x: x, y: p[5] + p[7] / 2, late: x * .21 + (i % 3) * .008, turn: (i % 2 ? 1 : -1) * (i < 5 ? .10 : .5), own: i * 1.7 }; });
   function mix(a, b, t) { return typeof a === "number" ? a + (b - a) * t : a.map(function (v, i) { return v + (b[i] - v) * t; }); }
   function step(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+  function unit(v) { var l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
   function ease(t) { return t * t * (3 - 2 * t); }
 
   var W = 0, H = 0, H_ = 1, asp = 1, zoom = 1, anchors = [0, 1], shows = [], shown = -1, speed = 0, last = 0, raf = 0, paused = false, clock = 0, sway = 0, lift = 0, stages = [], cover = [], pace = 1, night = root.getAttribute("data-theme") === "dark", calm = 0, scale = 1, slow = 0, seen = 0;
@@ -217,19 +189,20 @@ void main(){
     function g(k, e) { return mix(A[k], B[k], e ? ease(t) : t); }
     /* the moon rises in its own right instead of the sun sliding back up */
     var pos = g("pos"), moon = 0, sunC = g("sun"); if (i === 3) { moon = t > .35 ? 1 : 0; pos = moon ? [.90, .52 + .28 * ease((t - .35) / .65)] : [.60, .33]; var m = moon ? Math.min(1, (t - .35) / .25) : 1 - t / .35; sunC = (moon ? B.sun : A.sun).map(function (v) { return v * m; }); }
-    var wide = asp / zoom, sx = tall ? .72 : pos[0], focus = tall ? .5 : .66, y = along(p), road = y / H_ * pace + sway, lamp = g("lamp"), up = -(tall ? .05 : 0) - lift * ease(Math.max(0, Math.min(1, (p - .86) / .14)));
-    [view, props].forEach(function (P) {
+    var wide = asp / zoom, sx = tall ? .72 : pos[0], focus = tall ? .5 : .66, y = along(p), road = y / H_ * pace + sway, cam = road * LAND.UNIT, lamp = g("lamp"), up = -(tall ? .05 : 0) - lift * ease(Math.max(0, Math.min(1, (p - .86) / .14)));
+    [view, props, land].forEach(function (P) {
       P.use(); gl.uniform3fv(P.u("uKey"), g("key")); gl.uniform3fv(P.u("uAmb"), g("amb")); gl.uniform3fv(P.u("uRim"), g("rim")); gl.uniform1f(P.u("uLamp"), lamp); gl.uniform1f(P.u("uExp"), g("exp"));
-      gl.uniform1f(P.u("uRoad"), (road + 1.2) % 4.555); gl.uniform1f(P.u("uT"), clock); gl.uniform1f(P.u("uGust"), 1); gl.uniform2f(P.u("uRes"), W, H); gl.uniform1f(P.u("uZoom"), zoom); gl.uniform1f(P.u("uLift"), up); gl.uniform1f(P.u("uFront"), (road * 1.9) % 4.545);
+      gl.uniform1f(P.u("uT"), clock); gl.uniform2f(P.u("uRes"), W, H); gl.uniform1f(P.u("uZoom"), zoom); gl.uniform1f(P.u("uLift"), up); gl.uniform1f(P.u("uCam"), cam); gl.uniform1f(P.u("uWide"), wide); gl.uniform3fv(P.u("uLand"), g("land"));
     });
     view.use(); var u = view.u;
     gl.uniform2f(u("uSun"), wide * sx, pos[1] + (tall && !moon && pos[1] > .7 ? .10 * (pos[1] - .7) / .3 : 0)); gl.uniform1f(u("uMoon"), moon); gl.uniform3fv(u("uSunC"), sunC);
     gl.uniform3fv(u("uZen"), g("zen")); gl.uniform3fv(u("uMidS"), g("mids")); gl.uniform3fv(u("uHor"), g("hor")); gl.uniform3fv(u("uHaze"), g("haze")); gl.uniform1f(u("uStars"), g("stars")); gl.uniform1f(u("uHazeK"), g("hz"));
-    gl.uniform1f(u("uCoast"), 1.30 + 4.50 * p + sway * .15 - wide * focus - (tall ? .02 : .13) * ease(Math.max(0, (p - .8) / .2))); gl.uniform1f(u("uMid"), 1.1 + p * 1.9); gl.uniform1f(u("uFar"), .15 + p * .8); gl.uniform1f(u("uCloud"), .35 + p * 1.0 + clock * .0045);
-    gl.uniform1f(u("uShore"), .72 + road * .62); gl.uniform1f(u("uSpeed"), speed);
-    gl.disable(gl.BLEND); gl.bindVertexArray(full); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1f(u("uCloud"), .35 + p * 1.0 + clock * .0045);
+    /* the land first, nearest bars first, so the sky is only worked out where it shows */
+    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT);
+    land.use(); gl.uniform3fv(land.u("uSunD"), unit(g("from"))); gl.uniform1f(land.u("uDusk"), g("dusk")); gl.uniform1f(land.u("uPad"), PAD); gl.bindVertexArray(box); gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, bars);
+    view.use(); gl.bindVertexArray(full); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.DEPTH_TEST);
     used = 0; if (!veiled) stages.forEach(function (st) { group(st, (st.at - y) / H_ * pace - sway, wide, lamp, dt || 0, up, window.scrollY); });
-    quad(0, -.45, wide, .62, [0, 0, 1, 1], 7, 1, 0, 0, 0);
     props.use(); gl.enable(gl.BLEND); gl.bindVertexArray(list); gl.bindBuffer(gl.ARRAY_BUFFER, listBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, quads.subarray(0, used * 6 * STEP)); gl.drawArrays(gl.TRIANGLES, 0, used * 6);
     root.style.setProperty("--world-p", p.toFixed(4));
   }
@@ -243,6 +216,15 @@ void main(){
     var v = before === shown ? 0 : Math.abs(along(shown) - along(before)) / H_ * pace * 2.2 / dt; speed += (v - speed) * (1 - Math.exp(-dt * 8)); if (motion.matches) speed = 0;
     draw(shown, still ? 0 : dt);
     if (!document.hidden && (!still || shown !== goal || speed > .01)) raf = requestAnimationFrame(frame);
+  }
+  /* the land is shaped once for this page's length and this screen's width, and again only if those change */
+  var PAD = 110;
+  function terrain(wide, max) {
+    var key = [Math.round(wide * 20), Math.round(pace * 40)].concat(stages.map(function (s) { return Math.round(s.at / H_ * 12); })).join(); if (key === built) return; built = key;
+    rowsOf = LAND.rows(small); var inst = []; rowsOf.forEach(function (r, i) { var half = Math.ceil((r[0] + LAND.FAR + r[1]) * wide / 2 / LAND.F / r[1]) + 1; for (var k = -half; k <= half; k++) inst.push(r[0], r[1], i, k); });
+    bars = inst.length / 4; gl.bindBuffer(gl.ARRAY_BUFFER, rowBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(inst), gl.STATIC_DRAW);
+    var T = LAND.shape(rowsOf, stages.map(function (s) { return s.at / H_ * pace * LAND.UNIT; }), max / H_ * pace * LAND.UNIT + PAD * 2, PAD, Math.min(1.1, wide / 1.7778));
+    [T.A, T.B].forEach(function (data, i) { gl.activeTexture(gl.TEXTURE8 + i); gl.bindTexture(gl.TEXTURE_2D, table[i]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, T.W, T.H, 0, gl.RGBA, gl.FLOAT, data); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); land.use(); gl.uniform1i(land.u(i ? "tB" : "tA"), 8 + i); });
   }
   /* put each group on the road where its heading will be, and keep it clear of the words above it */
   function arrange(max) {
@@ -261,6 +243,7 @@ void main(){
       }).filter(function (it) { return it.w > (tall ? .5 * wide : .12); });
       return { at: at, y: y, items: items, age: old[i] ? old[i].age : 0 };
     });
+    terrain(wide, max);
   }
   function ask() { if (!raf && started) { last = performance.now(); raf = requestAnimationFrame(frame); } }
   /* on small screens the glass has no live blur, so the picture behind a full pane is simply drawn small and soft */

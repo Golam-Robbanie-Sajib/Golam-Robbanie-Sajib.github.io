@@ -667,6 +667,12 @@ b,strong{font-weight:600}
 @media (max-height:480px){.has-scene .beat{min-height:100svh}}
 .has-scene .beat::before{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 42%,transparent 62%);mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 42%,transparent 62%)}
 .has-scene .contact::before{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 56%,transparent 74%);mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 56%,transparent 74%)}
+/* the ground is pale now, so the daytime glass no longer needs lifting: let the hills' colour through */
+.has-scene .sheet#sheet-a{--lift:1.04;--glass-a:44%;--spill:rgba(255,255,255,.34)}
+[data-theme="dark"].has-scene .sheet#sheet-a{--lift:.42;--glass-a:52%;--spill:rgba(174,200,255,.10)}
+:root:not([data-theme="dark"]).has-scene .hero .panel{-webkit-backdrop-filter:blur(14px) brightness(1.03) saturate(1.5);backdrop-filter:blur(14px) brightness(1.03) saturate(1.5)}
+:root:not([data-theme="dark"]).has-scene .sheet#sheet-a{-webkit-backdrop-filter:blur(var(--blur,12px)) brightness(1.04) saturate(1.6);backdrop-filter:blur(var(--blur,12px)) brightness(1.04) saturate(1.6)}
+@media (max-width:899px){.has-scene .sheet#sheet-a{--glass-a:52%}}
 @media print{
   #world,#scene,.motion,.beat{display:none !important}
   .schemes{display:none !important}
