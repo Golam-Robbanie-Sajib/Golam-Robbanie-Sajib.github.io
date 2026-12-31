@@ -219,7 +219,7 @@ a:hover{color:var(--signal-deep)}
 .say li:hover h3{color:#2AD4F5}
 .say li > div{display:flex;flex-direction:column;gap:10px;padding-top:6px}
 .say p{color:#D9E0F7}
-.say__proof{color:#2AD4F5 !important}
+.say__proof{color:#8BE9FB !important}
 
 /* working together */
 .ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
