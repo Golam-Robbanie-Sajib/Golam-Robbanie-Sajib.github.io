@@ -662,6 +662,11 @@ b,strong{font-weight:600}
 .schemes button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .schemes button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .schemes i{display:block;width:16px;height:16px;border-radius:4px;box-shadow:0 0 0 1px rgba(128,128,128,.4)}
+/* the open scene under each heading is where the signal's stages stand: room to see them, and no shade over them */
+.has-scene .beat{min-height:94svh;scroll-margin-top:-88px}
+@media (max-height:480px){.has-scene .beat{min-height:100svh}}
+.has-scene .beat::before{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 42%,transparent 62%);mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 42%,transparent 62%)}
+.has-scene .contact::before{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 56%,transparent 74%);mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 56%,transparent 74%)}
 @media print{
   #world,#scene,.motion,.beat{display:none !important}
   .schemes{display:none !important}

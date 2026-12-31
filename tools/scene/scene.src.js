@@ -1,5 +1,7 @@
 /* A light scroll scene. Every layer is a picture rendered ahead of time, with its light stored beside its colour,
-   so one small drawing pass can move the sun, the water, the lamps and the car. No 3D library. */
+   so a few small drawing passes can move the sun, the water and the lamps. Beside the road stand the signal's four
+   stages: sound, the pieces it breaks into, a model, and the apps that come out. No 3D library. */
+import SIGNAL from "./signal.json";
 (function () {
   "use strict";
   var root = document.documentElement, canvas = document.getElementById("scene");
@@ -13,9 +15,9 @@
   var FRAG = `#version 300 es
 precision highp float;
 out vec4 frag;
-uniform vec2 uRes; uniform float uT, uZoom, uCoast, uMid, uFar, uShore, uRoad, uCloud, uFront, uSpeed, uSpin, uCarX, uLift, uGust;
+uniform vec2 uRes; uniform float uT, uZoom, uCoast, uMid, uFar, uShore, uRoad, uCloud, uSpeed, uLift, uGust;
 uniform vec3 uZen, uMidS, uHor, uKey, uAmb, uRim, uHaze, uSunC; uniform float uLamp, uStars, uHazeK, uExp; uniform vec2 uSun; uniform float uMoon;
-uniform sampler2D tCloud, tFar, tMid, tCoast, tShore, tRoad, tFront, tRig, tCargo, tShadow; uniform vec3 uLoad; uniform float uRigW;
+uniform sampler2D tCloud, tFar, tMid, tCoast, tShore, tRoad;
 const float YW = .420;                                   /* the waterline, in screen heights from the bottom */
 const vec3 LAMP = vec3(1.55, .92, .42);
 float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -25,12 +27,6 @@ vec4 tap(sampler2D t, vec2 uv, out vec3 d){
   if (uv.y < 0. || uv.y > 1.) { d = vec3(0); return vec4(0); }
   float h = float(textureSize(t, 0).y)*.5, v = clamp(1.-uv.y, .75/h, 1.-.75/h)*.5;
   vec4 c = textureLod(t, vec2(uv.x, v), 0.); d = textureLod(t, vec2(uv.x, v+.5), 0.).rgb; d *= d; c.rgb = lin(c.rgb); return c;
-}
-/* one of the three loads: speech, model, apps. They share one picture. */
-vec4 load(vec2 uv, float k, out vec3 d){
-  if (uv.y < 0. || uv.y > 1. || uv.x < 0. || uv.x > 1.) { d = vec3(0); return vec4(0); }
-  float h = float(textureSize(tCargo, 0).y)/6., v = (k+clamp(1.-uv.y, .75/h, 1.-.75/h))/6.;
-  vec4 c = textureLod(tCargo, vec2(uv.x, v), 0.); d = textureLod(tCargo, vec2(uv.x, v+.5), 0.).rgb; d *= d; c.rgb = lin(c.rgb); return c;
 }
 vec3 lit(vec3 c, vec3 d, float key, float rim, float lamp){ return c*(uAmb+uKey*d.r*4.*key)+uRim*d.g*rim+LAMP*d.b*uLamp*lamp; }
 void over(inout vec3 col, vec3 c, float a){ col = mix(col, c, a); }
@@ -88,60 +84,67 @@ void main(){
     /* lamp heads bloom at night */
     float lx = fract((q.x+uRoad)/4.555*2.)-.5; vec2 lp = vec2(lx*2.2775, q.y-.4495); col += LAMP*uLamp*(.020/(dot(lp, lp)*70.+.03))*.28;
   }
-  /* the self-driving platform: shadows, lights on the road, body, turning wheels, and what it carries */
-  const float HA = .475, GV = 0.01267, DECK = 0.33256; float cw = uRigW, gy = .0785; vec2 cu = vec2((q.x-uCarX)/cw+.5, (q.y-gy)/(cw*HA)+GV);
-  if (cu.x > -.45 && cu.x < 1.6 && cu.y > -.5 && cu.y < 1.) {
-    vec2 su = vec2((cu.x-.5)*.8+.5, 1.-((-0.11728)+(cu.y-GV)*HA*.8/.3));
-    if (all(greaterThan(su, vec2(0.))) && all(lessThan(su, vec2(1.)))) { vec3 s = texture(tShadow, su).rgb; float kl = dot(uKey, vec3(.33)); col *= 1.-s.r*.78; col *= 1.-s.g*.50*clamp(kl*1.4, 0., 1.)*(1.-s.r); }
-    vec2 hb = vec2(cu.x-1.16, (cu.y-GV)*.72); col += col*LAMP*uLamp*5.5*exp(-dot(hb*vec2(3.6, 17.), hb*vec2(3.6, 17.)))*smoothstep(.92, 1.0, cu.x);
-    vec2 rb = vec2(cu.x+.01, (cu.y-GV)*.72); col += vec3(.55, .02, .03)*uLamp*.16*exp(-dot(rb*vec2(8., 18.), rb*vec2(8., 18.)));
-    float ph = fract((uCarX+uRoad)/4.555*2.)-.5, pass = exp(-pow((ph*2.2775-(cu.x-.5)*cw)*3.4, 2.)); vec4 cs = vec4(0); vec3 ds;
-    for (int k = 0; k < 2; k++) {
-      vec2 ce = vec2(k == 0 ? 0.21395 : 0.78605, 0.13669), sz = vec2(0.06057, 0.06057/HA), r = (cu-ce)/sz; float rr = length(r);
-      if (rr < .955) { int N = uSpeed > .6 ? 7 : 1; float arc = clamp(uSpeed*.16, 0., .62); vec4 acc = vec4(0);
-        for (int i = 0; i < 7; i++) { if (i >= N) break; float a = uSpin+(N > 1 ? (float(i)/6.-.5)*arc : 0.); float sa = sin(a), ca = cos(a); vec3 t_; acc += tap(tRig, ce+vec2(ca*r.x-sa*r.y, sa*r.x+ca*r.y)*sz, t_); }
-        cs = acc/float(N); }
-    }
-    c = tap(tRig, cu, ds); if (cs.a > 0.) c.rgb = cs.rgb;
-    vec3 tint = cu.x < .07 ? vec3(1.6, .06, .05) : cu.x > .93 ? vec3(1.3, 1.35, 1.5) : vec3(.10, .95, 1.25);
-    vec3 k = c.rgb*(uAmb*(1.12+uLamp*.55)+uKey*ds.r*1.44)+uRim*ds.g*1.1+c.rgb*LAMP*uLamp*(.10+.95*pass)*(.35+.65*smoothstep(.1, .6, cu.y))+tint*ds.b*(.35+uLamp*1.4); over(col, k, c.a);
-    /* the load rises out of the deck, and sinks back into it when the next one is due */
-    for (int j = 0; j < 3; j++) {
-      float up = j == 0 ? uLoad.x : j == 1 ? uLoad.y : uLoad.z; if (up < .004 || cu.y < DECK-.075) continue;
-      vec2 v = vec2(cu.x, cu.y+(1.-up)*.70); float base = DECK-(j == 2 ? .03 : .0); if (up < .999 && cu.y < base) continue; float glow_ = 1.;
-      if (j == 0) { float i = floor((v.x-0.14948)/0.04579+.5); float s = .80+.36*abs(sin(uT*2.3+i*1.7)*cos(uT*1.35+i*.83)); s = mix(1., s, step(.001, uT)); v.y = DECK+(v.y-DECK)/s; }
-      if (j == 1) { float w = fract(uT*.42)*1.5-.2; glow_ = .35+3.2*exp(-pow((v.x-(.14+w*.74))*8., 2.)); }
-      if (j == 2) glow_ = .85+.15*sin(uT*2.+v.x*9.);
-      vec3 dc; vec4 g = load(v, float(j), dc); if (g.a < .004) continue;
-      vec3 m = g.rgb*(uAmb*(1.14+uLamp*.9)+uKey*dc.r*1.44)+uRim*dc.g*1.1+g.rgb*LAMP*uLamp*(.08+.8*pass)+(j == 1 ? vec3(.12, .95, 1.25) : vec3(.72, .95, 1.15))*dc.b*glow_*(.30+uLamp*.75); over(col, m, g.a);
-    }
-  }
-  /* out-of-focus grass right at the lens */
-  { float v = (q.y+.030)/.200; if (v < 1.) { float s = sin(uT*1.4+(q.x+uFront)*3.)*uGust*v*v*.012; c = tap(tFront, vec2((q.x+uFront+s)/4.545, max(v, .01)), d); over(col, lit(c.rgb, d, .30, .7, 0.)*.82, c.a); } }
   /* film response, then a grain fine enough to hide banding */
   col *= uExp; col = (col*(2.51*col+.03))/(col*(2.43*col+.59)+.14); col = pow(clamp(col, 0., 1.), vec3(1./2.2)); col += (hash(gl_FragCoord.xy+fract(uT)*61.)-.5)/160.;
   frag = vec4(col, 1.);
 }`;
 
+  /* everything that stands on the road, and the soft grass at the lens: small quads drawn over the view */
+  var QVERT = `#version 300 es
+layout(location=0) in vec2 aQ; layout(location=1) in vec2 aUv; layout(location=2) in vec4 aM;
+uniform vec2 uRes; uniform float uZoom, uLift; out vec2 q; out vec2 uv; out vec4 m;
+void main(){ q = aQ; uv = aUv; m = aM; vec2 s = vec2(aQ.x*uZoom*uRes.y/uRes.x, (aQ.y-uLift)*uZoom); gl_Position = vec4(s*2.-1., 0., 1.); }`;
+  var QFRAG = `#version 300 es
+precision highp float;
+in vec2 q; in vec2 uv; in vec4 m; out vec4 frag;     /* m: what it is, how solid, how lit, where along its element */
+uniform float uT, uGust, uFront, uRoad, uLamp, uExp; uniform vec3 uKey, uAmb, uRim; uniform sampler2D tSignal, tGround, tFront;
+const vec3 LAMP = vec3(1.55, .92, .42);
+vec3 lin(vec3 c){ return c*(c*(c*.305306011+.682171111)+.012522878); }
+vec3 film(vec3 c){ c *= uExp; c = (c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c, 0., 1.), vec3(1./2.2)); }
+void main(){
+  if (m.x < .5) {                                    /* its shadow: soft contact, and the sun's */
+    vec3 s = texture(tGround, uv).rgb; float kl = dot(uKey, vec3(.33)); float a = 1.-(1.-s.r*.74)*(1.-s.g*.60*clamp(kl*1.4, 0., 1.)*(1.-s.r)); a *= m.y; frag = vec4(vec3(.035, .05, .13)*a, a); return;
+  }
+  if (m.x < 1.5) { float r = length(uv); float a = exp(-r*r*3.2)*smoothstep(1., .6, r)*m.y*uLamp; frag = vec4(vec3(.20, .40, .62)*a*.5, 0.); return; }   /* light a screen or a model throws on the road */
+  if (m.x > 6.5) {                                   /* grass, out of focus */
+    float v = (q.y+.030)/.200, s = sin(uT*1.4+(q.x+uFront)*3.)*uGust*v*v*.012; float h = float(textureSize(tFront, 0).y)*.5; vec2 t = vec2((q.x+uFront+s)/4.545, clamp(1.-max(v, .01), .75/h, 1.-.75/h)*.5);
+    vec4 c = textureLod(tFront, t, 0.); vec3 d = textureLod(tFront, t+vec2(0., .5), 0.).rgb; d *= d; vec3 k = (lin(c.rgb)*(uAmb+uKey*d.r*1.2)+uRim*d.g*.7)*.82; frag = vec4(film(k)*c.a, c.a); return;
+  }
+  vec4 c = texture(tSignal, uv); if (c.a < .004) discard; vec3 d = texture(tSignal, uv+vec2(0., .5)).rgb; d *= d; c.rgb = lin(c.rgb);
+  float lx = (fract((q.x+uRoad)/4.555*2.)-.5)*2.2775*2.4, pass = exp(-lx*lx);
+  vec3 k = c.rgb*(uAmb*(1.2+uLamp*1.5)+uKey*d.r*1.44)+uRim*d.g*1.2+c.rgb*LAMP*uLamp*(.07+.5*pass);
+  if (m.x < 2.5) k += vec3(.80, .97, 1.15)*d.b*(.14+uLamp*.95);
+  else if (m.x < 3.5) { float w = fract(uT*.36)*1.7-.35, g = exp(-pow((m.w-w)*7., 2.)); k += mix(vec3(.75, .95, 1.15), vec3(.10, .90, 1.25), g*.8)*d.b*(.12+uLamp*.55+g*(1.1+uLamp*1.7)*step(.001, uT)); }
+  else if (m.x < 4.5) k = k*mix(.24, 1., m.z)+c.rgb*d.b*(.10+uLamp*.85)*m.z;
+  float a = c.a*m.y; frag = vec4(film(k)*a, a);
+}`;
+
   function shader(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
-  var prog = gl.createProgram(); gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT)); var fs = shader(gl.FRAGMENT_SHADER, FRAG); gl.attachShader(prog, fs); gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn("scene:", gl.getShaderInfoLog(fs)); return; }
-  gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, "p"); gl.vertexAttribPointer(gl.getAttribLocation(prog, "p"), 2, gl.FLOAT, false, 0, 0);
-  var U = {}; function u(n) { return U[n] || (U[n] = gl.getUniformLocation(prog, n)); }
+  function program(v, f) {
+    var p = gl.createProgram(), fs = shader(gl.FRAGMENT_SHADER, f); gl.attachShader(p, shader(gl.VERTEX_SHADER, v)); gl.attachShader(p, fs); gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn("scene:", gl.getProgramInfoLog(p), gl.getShaderInfoLog(fs)); return null; }
+    var at = {}; return { use: function () { gl.useProgram(p); }, u: function (n) { return n in at ? at[n] : (at[n] = gl.getUniformLocation(p, n)); } };
+  }
+  var view = program(VERT, FRAG), props = program(QVERT, QFRAG); if (!view || !props) return;
+  var STEP = 8, MAX = 90, quads = new Float32Array(MAX * 6 * STEP), used = 0;
+  var full = gl.createVertexArray(); gl.bindVertexArray(full); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  var list = gl.createVertexArray(), listBuf = gl.createBuffer(); gl.bindVertexArray(list); gl.bindBuffer(gl.ARRAY_BUFFER, listBuf); gl.bufferData(gl.ARRAY_BUFFER, quads.byteLength, gl.DYNAMIC_DRAW);
+  [[0, 2, 0], [1, 2, 8], [2, 4, 16]].forEach(function (a) { gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, STEP * 4, a[2]); });
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   /* ---- the pictures ---- */
-  var LAYERS = [["tCloud", "clouds", 1], ["tFar", "far", 2], ["tMid", "mid", 1], ["tCoast", "coast", 2], ["tShore", "shore", 1], ["tRoad", "road", 1], ["tFront", "front", 1], ["tRig", "rig", 0], ["tCargo", "cargo", 0], ["tShadow", "shadow", 0]];
+  var LAYERS = [["tCloud", "clouds", 1], ["tFar", "far", 2], ["tMid", "mid", 1], ["tCoast", "coast", 2], ["tShore", "shore", 1], ["tRoad", "road", 1], ["tFront", "front", 1], ["tSignal", "signal", 0], ["tGround", "ground", 0]];
   var left = LAYERS.length, failed = false;
   LAYERS.forEach(function (l, i) {
     var im = new Image(); im.decoding = "async";
     im.onload = function () {
       var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, l[2] === 1 ? gl.REPEAT : l[2] === 2 ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.uniform1i(u(l[0]), i);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, l[2] === 1 ? gl.REPEAT : l[2] === 2 ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); [view, props].forEach(function (g) { g.use(); gl.uniform1i(g.u(l[0]), i); });
       if (--left === 0 && !failed) start();
     };
     im.onerror = function () { failed = true; };
-    im.src = "assets/img/scene/" + l[1] + (small && l[1] !== "shadow" ? "-s" : "") + ".avif";
+    im.src = "assets/img/scene/" + l[1] + (small && l[1] !== "ground" ? "-s" : "") + ".avif";
   });
 
   /* ---- one day, told over the length of the page: hero, three beats, contact ---- */
@@ -150,45 +153,114 @@ void main(){
     { zen: [.06, .29, .80], mids: [.24, .58, .93], hor: [.72, .89, .98], key: [1.46, 1.34, 1.10], amb: [.42, .53, .68], rim: [.12, .12, .10], haze: [.56, .77, .92], sun: [1.0, .95, .84], pos: [.80, 1.02], lamp: 0, stars: 0, hz: .66, exp: .86, moon: 0 },
     { zen: [.13, .15, .44], mids: [.92, .30, .30], hor: [1.55, .62, .14], key: [.42, .17, .08], amb: [.31, .25, .43], rim: [2.7, 1.12, .36], haze: [1.02, .42, .22], sun: [1.9, .90, .30], pos: [.585, .640], lamp: .30, stars: 0, hz: .62, exp: .88, moon: 0 },
     { zen: [.018, .034, .17], mids: [.13, .10, .30], hor: [.92, .27, .30], key: [.02, .02, .05], amb: [.105, .105, .25], rim: [.55, .20, .32], haze: [.26, .13, .27], sun: [.9, .30, .30], pos: [.60, .33], lamp: .85, stars: .35, hz: .62, exp: 1.0, moon: 0 },
-    { zen: [.003, .010, .050], mids: [.008, .036, .105], hor: [.022, .125, .19], key: [.030, .055, .105], amb: [.030, .054, .120], rim: [.12, .20, .34], haze: [.018, .075, .135], sun: [.80, .90, 1.0], pos: [.80, .80], lamp: 1, stars: 1, hz: .55, exp: 1.18, moon: 1 }
+    { zen: [.003, .010, .050], mids: [.008, .036, .105], hor: [.022, .125, .19], key: [.030, .055, .105], amb: [.030, .054, .120], rim: [.12, .20, .34], haze: [.018, .075, .135], sun: [.80, .90, 1.0], pos: [.90, .80], lamp: 1, stars: 1, hz: .55, exp: 1.18, moon: 1 }
   ];
+  /* What stands where, on a 1440 by 810 page: [element, left, width]. A phone gets one element, large.
+     S sound, P pieces, M model, A apps. */
+  var CHAIN = [["S", 18, 340], ["P", 349, 320], ["M", 611, 400], ["A", 947, 470]];
+  var WIDE = [CHAIN, [["S", 40, 640], ["P", 690, 700]], [["P", 60, 560], ["M", 560, 880]], [["M", -40, 560], ["A", 430, 980]], CHAIN];
+  var TALL = [["S", 1.09], ["P", 1.11], ["M", 1.34], ["A", 1.09], ["S", 1.09]];
+  var ORDER = { S: 0, P: 1, M: 2, A: 3 }, SPAN = { S: [.066, .934], P: [.072, .911], M: [.172, .849], A: [.092, .955] }, GROUND = .4185;   /* how much of its picture each one fills, and where its picture meets the road */
+  var PIECES = SIGNAL.pieces.map(function (p, i) { var x = p[4] + p[6] / 2; return { u: p, x: x, y: p[5] + p[7] / 2, late: x * .21 + (i % 3) * .008, turn: (i % 2 ? 1 : -1) * (i < 5 ? .10 : .5), own: i * 1.7 }; });
   function mix(a, b, t) { return typeof a === "number" ? a + (b - a) * t : a.map(function (v, i) { return v + (b[i] - v) * t; }); }
   function step(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   function ease(t) { return t * t * (3 - 2 * t); }
 
-  var W = 0, H = 0, asp = 1, zoom = 1, anchors = [0, 1], shows = [], shown = -1, cruise = 0, speed = 0, spin = 0, last = 0, raf = 0, lastRoad = 0, paused = false, clock = 0, sway = 0, lift = 0, night = root.getAttribute("data-theme") === "dark", calm = 0, scale = 1, slow = 0, seen = 0;
+  var W = 0, H = 0, H_ = 1, asp = 1, zoom = 1, anchors = [0, 1], shows = [], shown = -1, speed = 0, last = 0, raf = 0, paused = false, clock = 0, sway = 0, lift = 0, stages = [], cover = [], pace = 1, night = root.getAttribute("data-theme") === "dark", calm = 0, scale = 1, slow = 0, seen = 0;
   function target() {
     var y = window.scrollY, n = anchors.length - 1;
     for (var k = 0; k < n; k++) if (y <= anchors[k + 1] || k === n - 1) return Math.max(0, Math.min(1, (k + (y - anchors[k]) / Math.max(1, anchors[k + 1] - anchors[k])) / n));
     return 0;
   }
   function visible() { var y = window.scrollY, h = window.innerHeight; return shows.some(function (s) { return y + h > s[0] && y < s[1]; }); }
-  function draw(p) {
+  /* how far down the page a moment of the day is, and how far along the road that puts us: things by the road keep to the road */
+  function along(p) { var n = anchors.length - 1, f = Math.max(0, Math.min(n - 1e-6, p * n)), k = Math.floor(f); return anchors[k] + (anchors[k + 1] - anchors[k]) * (f - k); }
+  function quad(x, y, w, h, u, kind, a, b, c0, c1, turn) {
+    if (used >= MAX) return; var o = used++ * 6 * STEP, co = Math.cos(turn || 0), si = Math.sin(turn || 0), cx = x + w / 2, cy = y + h / 2;
+    [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]].forEach(function (v) {
+      var dx = (v[0] - .5) * w, dy = (v[1] - .5) * h; quads[o++] = cx + dx * co - dy * si; quads[o++] = cy + dx * si + dy * co; quads[o++] = u[0] + u[2] * v[0]; quads[o++] = u[1] + u[3] * (1 - v[1]); quads[o++] = kind; quads[o++] = a; quads[o++] = b; quads[o++] = c0 + (c1 - c0) * v[0];
+    });
+  }
+  function part(e, u, kind, a, b) { quad(e.x + u[4] * e.w, e.y + (GROUND - u[5] - u[7]) * e.w, u[6] * e.w, u[7] * e.w, u, kind, a, b, u[4], u[4] + u[6]); }
+  function tiles(e, from, to, wide, solid) {
+    PIECES.forEach(function (t) {
+      /* hang by name for a while, tip into the model one by one, then come out of the sound again */
+      var ph = (clock / 14 + t.late) % 1, x = e.x + t.x * e.w, y = e.y + (GROUND - t.y) * e.w + Math.sin(clock * 1.1 + t.own) * .006 * (clock > 0), k = 1, a = 1, r = Math.sin(clock * .7 + t.own) * t.turn * .5 * (clock > 0), g;
+      if (ph > .56 && ph < .69) { g = (ph - .56) / .13; g = g * g * (2.2 - 1.2 * g); if (to[2]) { x += (to[0] - e.x - .5 * e.w) * g; y += .05 * g; } else { x += (to[0] - x) * g; y += (to[1] - y) * g + Math.sin(g * Math.PI) * .07; } k = to[2] ? 1 : 1 - .84 * g; r += g * t.turn * 7; a = to[2] ? 1 : 1 - step(.82, 1, g); }
+      else if (ph >= .69 && ph < .70) return;
+      else if (ph >= .70 && ph < .85) { g = ease((ph - .70) / .15); if (from[2]) { x -= (e.x + 1.2 * e.w) * (1 - g); y += .05 * (1 - g); } else { x = from[0] + (x - from[0]) * g; y = from[1] + (y - from[1]) * g + Math.sin(g * Math.PI) * .05; } k = from[2] ? 1 : .14 + .86 * g; r -= (1 - g) * t.turn * 6; a = from[2] ? 1 : step(0, .18, g); }
+      var w = t.u[6] * e.w * k, h = t.u[7] * e.w * k; if (x + w < 0 || x - w > wide) return; quad(x - w / 2, y - h / 2, w, h, t.u, 5, a * solid, 0, 0, 0, r);
+    });
+  }
+  function group(st, dx, wide, lamp, front, up, yy) {
+    var by = {}, shown_ = false;
+    st.items.forEach(function (it) { var e = { x: it.x + dx, y: st.y, w: it.w }; if (e.x > wide + .1 || e.x + e.w < -.1) { if (it.id !== "P") return; } else shown_ = true; by[it.id] = e; });
+    if (!shown_) { st.age = 0; return; }
+    /* step back while a heading or a pane of glass passes in front */
+    var high = Math.max.apply(null, st.items.map(function (it) { return it.w; })) * .32, base = H_ - (st.y - up) * zoom * H_, head = base - high * zoom * H_, solid = 1;
+    cover.forEach(function (c) { var t = c[0] - yy, b = c[1] - yy; solid = Math.min(solid, c[2] ? step(head + .15 * (base - head), base + 4, t < 0 && b < head ? base + 9 : t) : c[0] - st.at > .75 * H_ ? step(base - 10, base + 40, t) : step(head - 6, head - 64, b)); });
+    if (solid < .01) { st.age = 0; return; }
+    if (st.age < 9) st.age += front;
+    var wake = function (k) { return motion.matches || paused ? 1 : step(.35 + k * .4, .85 + k * .4, st.age); };
+    st.items.forEach(function (it) { var e = by[it.id]; if (e) quad(e.x, e.y + (GROUND - .5) * e.w, e.w, e.w / 2, [0, ORDER[it.id] / 4, 1, .25], 0, solid, 0, 0, 0); });
+    if (lamp > .02) { if (by.A) [[.17, .17], [.5, .27], [.85, .17]].forEach(function (v, k) { quad(by.A.x + (v[0] - v[1]) * by.A.w, by.A.y - .075 * by.A.w, v[1] * 2 * by.A.w, .15 * by.A.w, [-1, -1, 2, 2], 1, wake(k) * solid, 0, 0, 0); }); if (by.M) quad(by.M.x + .1 * by.M.w, by.M.y - .06 * by.M.w, .82 * by.M.w, .12 * by.M.w, [-1, -1, 2, 2], 1, .55 * solid, 0, 0, 0); }
+    if (by.S) SIGNAL.sound.forEach(function (b, i) {
+      var f = 1; if (b[8] && clock > 0) f = .72 + .42 * Math.abs(Math.sin(clock * 2.1 + i * 1.7) * Math.cos(clock * 1.25 + i * .83)) + .06 * Math.sin(clock * .8 + i);
+      var h = b[7] * by.S.w, y = by.S.y + (GROUND - b[5] - b[7] / 2) * by.S.w; quad(by.S.x + b[4] * by.S.w, y - h * f / 2, b[6] * by.S.w, h * f, b, 2, solid, 0, 0, 0);
+    });
+    if (by.M) part(by.M, SIGNAL.model, 3, solid, 0);
+    if (by.A) [[0, .285], [.285, .72], [.72, 1]].forEach(function (c, k) { var u = SIGNAL.apps, x0 = Math.max(c[0], u[4]), x1 = Math.min(c[1], u[4] + u[6]), f0 = (x0 - u[4]) / u[6], f1 = (x1 - u[4]) / u[6]; part(by.A, [u[0] + u[2] * f0, u[1], u[2] * (f1 - f0), u[3], x0, u[5], x1 - x0, u[7]], 4, solid, wake(k)); });
+    if (by.P) { var e = by.P, mid = e.y + .17 * e.w; tiles(e, by.S ? [by.S.x + .84 * by.S.w, by.S.y + .17 * by.S.w, 0] : [-.25 * e.w, mid + .05, 1], by.M ? [by.M.x + .215 * by.M.w, by.M.y + .185 * by.M.w, 0] : [wide + .7 * e.w, mid, 1], wide, solid); }
+  }
+  function draw(p, dt) {
     var f = (night ? .90 + .10 * p : p) * (DAY.length - 1), i = Math.min(DAY.length - 2, Math.floor(f)), t = f - i, A = DAY[i], B = DAY[i + 1], tall = asp < .8;
     function g(k, e) { return mix(A[k], B[k], e ? ease(t) : t); }
     /* the moon rises in its own right instead of the sun sliding back up */
-    var pos = g("pos"), moon = 0, sunC = g("sun"); if (i === 3) { moon = t > .35 ? 1 : 0; pos = moon ? [.80, .52 + .28 * ease((t - .35) / .65)] : [.60, .33]; var m = moon ? Math.min(1, (t - .35) / .25) : 1 - t / .35; sunC = (moon ? B.sun : A.sun).map(function (v) { return v * m; }); }
-    var wide = asp / zoom, sx = tall ? .72 : pos[0];
+    var pos = g("pos"), moon = 0, sunC = g("sun"); if (i === 3) { moon = t > .35 ? 1 : 0; pos = moon ? [.90, .52 + .28 * ease((t - .35) / .65)] : [.60, .33]; var m = moon ? Math.min(1, (t - .35) / .25) : 1 - t / .35; sunC = (moon ? B.sun : A.sun).map(function (v) { return v * m; }); }
+    var wide = asp / zoom, sx = tall ? .72 : pos[0], focus = tall ? .5 : .66, y = along(p), road = y / H_ * pace + sway, lamp = g("lamp"), up = -(tall ? .05 : 0) - lift * ease(Math.max(0, Math.min(1, (p - .86) / .14)));
+    [view, props].forEach(function (P) {
+      P.use(); gl.uniform3fv(P.u("uKey"), g("key")); gl.uniform3fv(P.u("uAmb"), g("amb")); gl.uniform3fv(P.u("uRim"), g("rim")); gl.uniform1f(P.u("uLamp"), lamp); gl.uniform1f(P.u("uExp"), g("exp"));
+      gl.uniform1f(P.u("uRoad"), (road + 1.2) % 4.555); gl.uniform1f(P.u("uT"), clock); gl.uniform1f(P.u("uGust"), 1); gl.uniform2f(P.u("uRes"), W, H); gl.uniform1f(P.u("uZoom"), zoom); gl.uniform1f(P.u("uLift"), up); gl.uniform1f(P.u("uFront"), (road * 1.9) % 4.545);
+    });
+    view.use(); var u = view.u;
     gl.uniform2f(u("uSun"), wide * sx, pos[1] + (tall && !moon && pos[1] > .7 ? .10 * (pos[1] - .7) / .3 : 0)); gl.uniform1f(u("uMoon"), moon); gl.uniform3fv(u("uSunC"), sunC);
-    gl.uniform3fv(u("uZen"), g("zen")); gl.uniform3fv(u("uMidS"), g("mids")); gl.uniform3fv(u("uHor"), g("hor")); gl.uniform3fv(u("uKey"), g("key")); gl.uniform3fv(u("uAmb"), g("amb")); gl.uniform3fv(u("uRim"), g("rim")); gl.uniform3fv(u("uHaze"), g("haze"));
-    gl.uniform1f(u("uLamp"), g("lamp")); gl.uniform1f(u("uStars"), g("stars")); gl.uniform1f(u("uHazeK"), g("hz")); gl.uniform1f(u("uExp"), g("exp"));
-    var focus = tall ? .5 : .66, rigW = tall ? Math.min(.66, wide * .98) : .70, carX = wide * (tall ? .5 : .69) + Math.min(.05, speed * .006) + sway, road = p * 46 + cruise;
-    gl.uniform1f(u("uCoast"), 1.30 + 4.50 * p - wide * focus - (tall ? .02 : .13) * ease(Math.max(0, (p - .8) / .2))); gl.uniform1f(u("uMid"), 1.1 + p * 1.9); gl.uniform1f(u("uFar"), .15 + p * .8); gl.uniform1f(u("uCloud"), .35 + p * 1.0 + clock * .0045);
-    gl.uniform1f(u("uShore"), .72 + p * 13 + cruise * .30); gl.uniform1f(u("uRoad"), road % 4.555); gl.uniform1f(u("uFront"), (p * 88 + cruise * 1.9) % 4.545);
-    gl.uniform1f(u("uSpeed"), speed); gl.uniform1f(u("uSpin"), (road * 13 / .36) % (Math.PI * 2)); gl.uniform1f(u("uCarX"), carX); gl.uniform1f(u("uRigW"), rigW); gl.uniform3f(u("uLoad"), step(.13, .09, p), step(.115, .165, p) * step(.68, .64, p), step(.665, .715, p)); gl.uniform1f(u("uT"), clock); gl.uniform1f(u("uGust"), 1);
-    gl.uniform2f(u("uRes"), W, H); gl.uniform1f(u("uZoom"), zoom); gl.uniform1f(u("uLift"), -(tall ? .05 : 0) - lift * ease(Math.max(0, Math.min(1, (p - .86) / .14))));
-    gl.drawArrays(gl.TRIANGLES, 0, 3); root.style.setProperty("--world-p", p.toFixed(4)); lastRoad = road;
+    gl.uniform3fv(u("uZen"), g("zen")); gl.uniform3fv(u("uMidS"), g("mids")); gl.uniform3fv(u("uHor"), g("hor")); gl.uniform3fv(u("uHaze"), g("haze")); gl.uniform1f(u("uStars"), g("stars")); gl.uniform1f(u("uHazeK"), g("hz"));
+    gl.uniform1f(u("uCoast"), 1.30 + 4.50 * p + sway * .15 - wide * focus - (tall ? .02 : .13) * ease(Math.max(0, (p - .8) / .2))); gl.uniform1f(u("uMid"), 1.1 + p * 1.9); gl.uniform1f(u("uFar"), .15 + p * .8); gl.uniform1f(u("uCloud"), .35 + p * 1.0 + clock * .0045);
+    gl.uniform1f(u("uShore"), .72 + road * .62); gl.uniform1f(u("uSpeed"), speed);
+    gl.disable(gl.BLEND); gl.bindVertexArray(full); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    used = 0; if (!veiled) stages.forEach(function (st) { group(st, (st.at - y) / H_ * pace - sway, wide, lamp, dt || 0, up, window.scrollY); });
+    quad(0, -.45, wide, .62, [0, 0, 1, 1], 7, 1, 0, 0, 0);
+    props.use(); gl.enable(gl.BLEND); gl.bindVertexArray(list); gl.bindBuffer(gl.ARRAY_BUFFER, listBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, quads.subarray(0, used * 6 * STEP)); gl.drawArrays(gl.TRIANGLES, 0, used * 6);
+    root.style.setProperty("--world-p", p.toFixed(4));
   }
   function frame(now) {
-    raf = 0; var gap = now - last, dt = Math.min(.05, gap / 1000 || .016); last = now;
-    if (open_ && ++calm > 50 && gap > 4 && gap < 400) { seen++; slow += gap > 26 ? 1 : 0; if (seen >= 45) { if (slow > 26 && scale > .5) { scale *= .78; measure(); } seen = slow = 0; } } var open_ = visible(), still = motion.matches || paused || !open_, goal = target();
+    raf = 0; var gap = now - last, dt = Math.min(.05, gap / 1000 || .016), open_ = visible(), still = motion.matches || paused || !open_, goal = target(); last = now;
+    if (open_ && ++calm > 50 && gap > 4 && gap < 400) { seen++; slow += gap > 26 ? 1 : 0; if (seen >= 45) { if (slow > 26 && scale > .5) { scale *= .78; measure(); } seen = slow = 0; } }
     if (veil(open_)) measure();
     if (shown < 0 || motion.matches) shown = goal;
     var before = shown; shown += (goal - shown) * (1 - Math.exp(-dt * 6.5)); if (Math.abs(goal - shown) < .00004) shown = goal;
-    if (!still) { clock += dt; cruise += dt * .62; sway = Math.sin(clock * .5) * .010; }
-    var v = still && before === shown ? 0 : Math.abs(shown - before) * 46 / dt + (still ? 0 : .62); speed += (v - speed) * (1 - Math.exp(-dt * 5)); if (motion.matches) speed = 0;
-    draw(shown);
+    if (!still) { clock += dt; sway = Math.sin(clock * .33) * .012; }
+    var v = before === shown ? 0 : Math.abs(along(shown) - along(before)) / H_ * pace * 2.2 / dt; speed += (v - speed) * (1 - Math.exp(-dt * 8)); if (motion.matches) speed = 0;
+    draw(shown, still ? 0 : dt);
     if (!document.hidden && (!still || shown !== goal || speed > .01)) raf = requestAnimationFrame(frame);
+  }
+  /* put each group on the road where its heading will be, and keep it clear of the words above it */
+  function arrange(max) {
+    var h = H_, tall = asp < .8, wide = asp / zoom, k = Math.min(1.12, asp / 1.7778), y0 = window.scrollY, heads = [[".hero__copy", ".hero .panel"], null, null, null, [".contact__copy", ".contact .cta"]], beats = document.querySelectorAll(".beat"), first;
+    cover = [];
+    [].forEach.call(document.querySelectorAll(".beat__title,.beat__line,.contact__copy,.contact .cta"), function (e) { var r = e.getBoundingClientRect(); cover.push([r.top + y0, r.bottom + y0, 0]); });
+    [].forEach.call(document.querySelectorAll("#sheet-a,.band.pin,#sheet-b,.glass"), function (e) { var r = e.getBoundingClientRect(); cover.push([r.top + y0, r.bottom + y0, 1]); });
+    var old = stages; first = beats[0] ? (beats[0].getBoundingClientRect().top + y0) / h : 1; pace = Math.max(tall ? .62 : 1.3, (wide + .1) / Math.max(.5, first));
+    stages = WIDE.map(function (row, i) {
+      var beat = beats[i - 1], at = i === 0 ? 0 : i === 4 ? max : Math.min(max, beat.getBoundingClientRect().top + y0), y = tall ? .082 : i % 4 ? .092 : .1086;
+      var words = (heads[i] ? heads[i].map(function (s) { return document.querySelector(s); }) : [].slice.call(beat.children)).filter(Boolean).map(function (e) { var r = e.getBoundingClientRect(); return [r.left / h / zoom, r.right / h / zoom, r.bottom + y0 - at]; });
+      var up = -(tall ? .05 : 0) - (i === 4 ? lift : 0), floor = h - (y - up) * zoom * h;      /* the road, in pixels from the top */
+      var items = (tall ? [TALL[i]] : row).map(function (it) {
+        var w = tall ? it[1] * wide : it[2] / 810 / zoom * k, c = tall ? wide / 2 : (it[1] + it[2] / 2) / 1440 * wide, s = SPAN[it[0]], l = c - w / 2 + s[0] * w, r = c - w / 2 + s[1] * w, room = 9;
+        words.forEach(function (b) { if (b[0] < r && b[1] > l) room = Math.min(room, (floor - b[2] - 14) / h / zoom); }); w = Math.min(w, room / (it[0] === "P" ? .348 : .322)); return { id: it[0], x: c - w / 2, w: w };
+      }).filter(function (it) { return it.w > (tall ? .5 * wide : .12); });
+      return { at: at, y: y, items: items, age: old[i] ? old[i].age : 0 };
+    });
   }
   function ask() { if (!raf && started) { last = performance.now(); raf = requestAnimationFrame(frame); } }
   /* on small screens the glass has no live blur, so the picture behind a full pane is simply drawn small and soft */
@@ -198,8 +270,8 @@ void main(){
     var max = document.documentElement.scrollHeight - window.innerHeight, list = [0]; shows = [];
     [].forEach.call(document.querySelectorAll(".beat"), function (el) { list.push(Math.min(max, el.getBoundingClientRect().top + window.scrollY)); }); list.push(max); anchors = list;
     [].forEach.call(document.querySelectorAll(".hero,.beat,.contact"), function (el) { var r = el.getBoundingClientRect(), y = r.top + window.scrollY; shows.push([y - 160, y + r.height + 160]); }); shows.push([max - 200, max + 9999]);
-    var w = canvas.clientWidth, h = canvas.clientHeight; asp = w / h; zoom = asp < .8 ? .86 : asp < 1.25 ? .92 : 1;
-    var foot = document.querySelector(".foot"); lift = foot ? Math.min(.2, foot.offsetHeight / h * .92) / zoom : 0;
+    var w = canvas.clientWidth, h = canvas.clientHeight; H_ = h; asp = w / h; zoom = asp < .8 ? .86 : asp < 1.25 ? .92 : 1;
+    var foot = document.querySelector(".foot"); lift = foot ? Math.min(.2, foot.offsetHeight / h * .92) / zoom : 0; arrange(max);
     var dpr = Math.min(window.devicePixelRatio || 1, small ? 1.6 : 1.5), cap = Math.sqrt(2.6e6 / Math.max(1, w * h)); dpr = veiled ? .16 : Math.min(dpr, cap) * scale;
     var nw = Math.round(w * dpr), nh = Math.round(h * dpr); if (nw !== W || nh !== H) { W = canvas.width = nw; H = canvas.height = nh; gl.viewport(0, 0, W, H); }
   }
