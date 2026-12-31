@@ -198,7 +198,7 @@ void main(){
     if (!shown_) { st.age = 0; return; }
     /* step back while a heading or a pane of glass passes in front */
     var high = Math.max.apply(null, st.items.map(function (it) { return it.w; })) * .32, base = H_ - (st.y - up) * zoom * H_, head = base - high * zoom * H_, solid = 1;
-    cover.forEach(function (c) { var t = c[0] - yy, b = c[1] - yy; solid = Math.min(solid, c[2] ? step(head + .15 * (base - head), base + 4, t < 0 && b < head ? base + 9 : t) : c[0] - st.at > .75 * H_ ? step(base - 10, base + 40, t) : step(head - 6, head - 64, b)); });
+    cover.forEach(function (c) { var t = c[0] - yy, b = c[1] - yy; solid = Math.min(solid, c[2] ? step(head + .15 * (base - head), base + 4, t < 0 && b < head ? base + 9 : t) : c[0] - st.at > .75 * H_ ? step(base - 10, base + 40, t) : step(head + 24, head - 12, b)); });
     if (solid < .01) { st.age = 0; return; }
     if (st.age < 9) st.age += front;
     var wake = function (k) { return motion.matches || paused ? 1 : step(.35 + k * .4, .85 + k * .4, st.age); };
@@ -249,7 +249,7 @@ void main(){
     var h = H_, tall = asp < .8, wide = asp / zoom, k = Math.min(1.12, asp / 1.7778), y0 = window.scrollY, heads = [[".hero__copy", ".hero .panel"], null, null, null, [".contact__copy", ".contact .cta"]], beats = document.querySelectorAll(".beat"), first;
     cover = [];
     [].forEach.call(document.querySelectorAll(".beat__title,.beat__line,.contact__copy,.contact .cta"), function (e) { var r = e.getBoundingClientRect(); cover.push([r.top + y0, r.bottom + y0, 0]); });
-    [].forEach.call(document.querySelectorAll("#sheet-a,.band.pin,#sheet-b,.glass"), function (e) { var r = e.getBoundingClientRect(); cover.push([r.top + y0, r.bottom + y0, 1]); });
+    [].forEach.call(document.querySelectorAll("#sheet-a,.band.pin,.glass"), function (e) { var r = e.getBoundingClientRect(); cover.push([r.top + y0, r.bottom + y0, 1]); });
     var old = stages; first = beats[0] ? (beats[0].getBoundingClientRect().top + y0) / h : 1; pace = Math.max(tall ? .62 : 1.3, (wide + .1) / Math.max(.5, first));
     stages = WIDE.map(function (row, i) {
       var beat = beats[i - 1], at = i === 0 ? 0 : i === 4 ? max : Math.min(max, beat.getBoundingClientRect().top + y0), y = tall ? .082 : i % 4 ? .092 : .1086;
