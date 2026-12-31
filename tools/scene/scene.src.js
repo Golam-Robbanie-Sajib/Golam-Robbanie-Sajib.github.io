@@ -166,22 +166,26 @@ void main(){
   }
   function frame(now) {
     raf = 0; var gap = now - last, dt = Math.min(.05, gap / 1000 || .016); last = now;
-    if (gap > 4 && gap < 400) { seen++; slow += gap > 26 ? 1 : 0; if (seen >= 45) { if (slow > 26 && scale > .5) { scale *= .78; measure(); } seen = slow = 0; } } var still = motion.matches || paused, goal = target();
+    if (open_ && gap > 4 && gap < 400) { seen++; slow += gap > 26 ? 1 : 0; if (seen >= 45) { if (slow > 26 && scale > .5) { scale *= .78; measure(); } seen = slow = 0; } } var open_ = visible(), still = motion.matches || paused || !open_, goal = target();
+    if (veil(open_)) measure();
     if (shown < 0 || motion.matches) shown = goal;
     var before = shown; shown += (goal - shown) * (1 - Math.exp(-dt * 6.5)); if (Math.abs(goal - shown) < .00004) shown = goal;
     if (!still) { clock += dt; cruise += dt * .62; sway = Math.sin(clock * .5) * .010; }
     var v = still && before === shown ? 0 : Math.abs(shown - before) * 46 / dt + (still ? 0 : .62); speed += (v - speed) * (1 - Math.exp(-dt * 5)); if (motion.matches) speed = 0;
     draw(shown);
-    if (visible() && !document.hidden && (!still || shown !== goal || speed > .01)) raf = requestAnimationFrame(frame);
+    if (!document.hidden && (!still || shown !== goal || speed > .01)) raf = requestAnimationFrame(frame);
   }
-  function ask() { if (!raf && started && visible()) { last = performance.now(); raf = requestAnimationFrame(frame); } else if (started && !visible()) shown = target(); }
+  function ask() { if (!raf && started) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  /* on small screens the glass has no live blur, so the picture behind a full pane is simply drawn small and soft */
+  var veiled = false;
+  function veil(open_) { var v = small && !open_; if (v === veiled) return false; veiled = v; return true; }
   function measure() {
     var max = document.documentElement.scrollHeight - window.innerHeight, list = [0]; shows = [];
     [].forEach.call(document.querySelectorAll(".beat"), function (el) { list.push(Math.min(max, el.getBoundingClientRect().top + window.scrollY)); }); list.push(max); anchors = list;
     [].forEach.call(document.querySelectorAll(".hero,.beat,.contact"), function (el) { var r = el.getBoundingClientRect(), y = r.top + window.scrollY; shows.push([y - 160, y + r.height + 160]); }); shows.push([max - 200, max + 9999]);
     var w = canvas.clientWidth, h = canvas.clientHeight; asp = w / h; zoom = asp < .8 ? .86 : asp < 1.25 ? .92 : 1;
     var foot = document.querySelector(".foot"); lift = foot ? Math.min(.2, foot.offsetHeight / h * .92) / zoom : 0;
-    var dpr = Math.min(window.devicePixelRatio || 1, small ? 1.6 : 1.5), cap = Math.sqrt(2.6e6 / Math.max(1, w * h)); dpr = Math.min(dpr, cap) * scale;
+    var dpr = Math.min(window.devicePixelRatio || 1, small ? 1.6 : 1.5), cap = Math.sqrt(2.6e6 / Math.max(1, w * h)); dpr = veiled ? .06 : Math.min(dpr, cap) * scale;
     var nw = Math.round(w * dpr), nh = Math.round(h * dpr); if (nw !== W || nh !== H) { W = canvas.width = nw; H = canvas.height = nh; gl.viewport(0, 0, W, H); }
   }
   var started = false;

@@ -448,12 +448,107 @@ b,strong{font-weight:600}
 .has-scene .foot{background:rgba(4,8,30,.82);box-shadow:0 0 0 100vmax rgba(4,8,30,.82)}
 .has-scene .beat::before,.has-scene .contact::before{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 15%);mask-image:linear-gradient(180deg,transparent 0,#000 15%)}
 .has-scene .hero::before{-webkit-mask-image:linear-gradient(0deg,transparent 0,#000 24%);mask-image:linear-gradient(0deg,transparent 0,#000 24%)}
+/* panes of glass, tinted by the hour behind them: pale morning, plum dusk, navy night */
+.has-scene main{overflow-x:clip}
+.has-scene .sheet#sheet-a{--glass:#F1F7FC;--glass-a:80%;--rim:rgba(255,255,255,.75);--line:rgba(10,16,56,.16);--ink-soft:#3C4871}
+.has-scene .band{--glass:#1D0F3A;--glass-a:70%;--rim:rgba(255,214,196,.30)}
+.has-scene .glass--night{--glass:#060B22;--glass-a:68%;--rim:rgba(174,200,255,.26);--signal-ink:#9DB0FF;--signal:#7A93FF;--signal-deep:#C9D4FF;--on-signal:#070B1F;--surface:#0F1533;--line:rgba(200,214,255,.20);--ink:#EEF2FF;--ink-soft:#BDC7EA;--current:#2AD4F5;--focus:#A58BFF;color:var(--ink);color-scheme:dark}
+[data-theme="dark"].has-scene .sheet#sheet-a{--glass:#070B1F;--glass-a:78%;--rim:rgba(174,200,255,.22);--line:rgba(200,214,255,.18);--ink-soft:#BDC7EA}
+.has-scene .sheet#sheet-a,.has-scene .band,.has-scene .glass--night{background:color-mix(in srgb,var(--glass) var(--glass-a),transparent);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px color-mix(in srgb,var(--rim) 55%,transparent),0 28px 64px -28px rgba(6,10,36,.5)}
+.has-scene .glass--night{margin-inline:clamp(8px,2vw,32px);border-radius:24px;overflow:clip}
+.has-scene .band .split{border-top-color:rgba(255,230,220,.5)}
+.has-scene .band .split__label p,.has-scene .say p{color:#E4DDF2}
+.has-scene .say li{border-top-color:rgba(255,230,220,.2)}
+.has-scene .sheet#sheet-a,.has-scene .band,.has-scene .glass--night{-webkit-backdrop-filter:blur(var(--blur,22px)) saturate(1.3);backdrop-filter:blur(var(--blur,22px)) saturate(1.3)}
+@media (max-width:899px){.has-scene{--blur:12px}.has-scene .sheet#sheet-a{--glass-a:84%}.has-scene .band{--glass-a:76%}.has-scene .glass--night{--glass-a:74%}}
+@media (prefers-reduced-transparency:reduce){.has-scene .sheet#sheet-a,.has-scene .band,.has-scene .glass--night{--glass-a:100%}}
+.has-scene:not(.world-on) .sheet#sheet-a,.has-scene:not(.world-on) .band,.has-scene:not(.world-on) .glass--night{--glass-a:100%}
+/* ---------------------------------------------------------------- one system for the scene page
+   space  : steps of 8 (8 16 24 32 48 64 96); 4 only between a label and its own text
+   type   : hero 88, chapter 72, section 56, item 32, sub-item 24, label 18, body 17, note 14
+   corners: pane 24, card 16, control 12, thumbnail 8
+   layers : 0 scene, 1 pane of glass, 2 card on the pane, 3 control
+   light  : comes from where the sun or moon stands behind each pane, so rims shine on that side and shadows fall away from it */
+.has-scene{--sp-sec:96px;--sp-col:64px;--sp-stop:96px;--t-hero:88px;--t-chapter:72px;--t-section:56px;--t-section-l:64px;--t-item:32px;--t-item-l:40px;--signal-ink:#1531D6}
+[data-theme="dark"].has-scene{--signal-ink:#9DB0FF}
+@media (max-width:1199px){.has-scene{--sp-sec:64px;--sp-col:48px;--sp-stop:80px;--t-hero:72px;--t-chapter:64px;--t-section:48px;--t-section-l:56px}}
+@media (max-width:640px){.has-scene{--sp-sec:48px;--sp-col:24px;--sp-stop:64px;--t-hero:48px;--t-chapter:40px;--t-section:32px;--t-section-l:40px;--t-item:24px;--t-item-l:32px}}
+.has-scene .hero h1 span{font-size:var(--t-hero);line-height:var(--t-hero)}
+.has-scene .beat__title,.has-scene .contact h2{font-size:var(--t-chapter);line-height:var(--t-chapter)}
+.has-scene main .h2,.has-scene .split__label .h2{font-size:var(--t-section);line-height:var(--t-section-l)}
+.has-scene .case .h3,.has-scene .say h3{font-size:var(--t-item);line-height:var(--t-item-l)}
+.has-scene .way h3,.has-scene .also h3{font-size:24px;line-height:32px}
+.has-scene .log h4,.has-scene .case__text h4{font-size:18px;line-height:24px}
+.has-scene .lead,.has-scene .beat__line{font-size:20px;line-height:32px}
+.has-scene .small,.has-scene .way .label,.has-scene .tag,.has-scene .path dt{font-size:14px;line-height:24px}
+.has-scene .tile__big{font-size:32px;line-height:40px}
+.has-scene .tile__big--figure{font-size:48px;line-height:48px}
+@media (max-width:640px){.has-scene .lead,.has-scene .beat__line{font-size:18px;line-height:28px}.has-scene .tile__big{font-size:24px;line-height:32px}.has-scene .tile__big--figure{font-size:40px;line-height:40px}}
+/* spacing */
+.has-scene .nav{padding-block:16px}
+.has-scene .nav__links{gap:32px}
+.has-scene .brand,.has-scene .btn{gap:8px}
+.has-scene .btn{padding-inline:24px}
+.has-scene .hero{padding-top:32px}
+.has-scene .hero__copy{gap:24px}
+.has-scene .cta{gap:16px}
+.has-scene .beat{gap:16px;padding-block:var(--beat,128px) 96px}
+.has-scene .contact > .wrap{padding-block:var(--beat,128px) 64px;column-gap:64px;row-gap:48px}
+.has-scene .contact__copy{gap:24px}
+.has-scene #work.section,.has-scene #together.section{padding-block:var(--sp-sec) 0}
+.has-scene #about.section{padding-block:var(--sp-sec)}
+.has-scene .band > .wrap{padding-block:var(--sp-sec)}
+.has-scene .also{padding-bottom:var(--sp-sec);padding-top:0;margin-top:var(--sp-sec)}
+.has-scene .workhead{gap:16px 48px;padding-bottom:0}
+.has-scene .stops .case{column-gap:var(--sp-col);row-gap:24px;margin-top:var(--sp-stop)}
+.has-scene .stops .case:first-child{margin-top:64px}
+.has-scene .case__body{gap:24px}
+.has-scene .case__text{gap:16px}
+.has-scene .case__aside{gap:8px;padding:0}
+.has-scene .tags{gap:8px 24px}
+.has-scene .links,.has-scene .log__links{gap:8px 24px}
+.has-scene .shot{row-gap:16px}
+.has-scene .shot__bar{padding-block:8px;gap:8px}
+.has-scene .log__row{padding-block:24px;gap:8px 24px}
+.has-scene .log__thumb{margin-top:16px;border-radius:8px}
+.has-scene .split{display:block;padding-top:0;border-top:0}
+.has-scene .split__label{position:static;max-width:none;flex-direction:row;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 48px;padding-bottom:0;margin-bottom:48px}
+.has-scene .split__label p{max-width:44ch}
+.has-scene .say li{padding-block:32px;column-gap:var(--sp-col)}
+.has-scene .say li:first-child{border-top:1px solid rgba(255,230,220,.2);padding-top:32px}
+.has-scene .say li:last-child{padding-bottom:0}
+.has-scene .say li > div{gap:8px;padding-top:4px}
+.has-scene .hows{margin-top:32px;padding-top:32px;gap:24px 32px}
+.has-scene .about{column-gap:var(--sp-col);row-gap:32px}
+.has-scene .about__text{gap:24px}
+.has-scene .path{margin-top:64px}
+.has-scene .path > div{padding-top:24px}
+@media (max-width:899px){.has-scene .path{row-gap:24px;padding-left:24px}.has-scene .path > div{padding-top:0}.has-scene .path > div::before{left:-32px}.has-scene .say li{row-gap:8px}}
+@media (max-width:640px){.has-scene .stops .case:first-child{margin-top:48px}.has-scene .split__label{margin-bottom:32px}.has-scene .contact > .wrap,.has-scene .beat{--beat:112px}.has-scene .hero{padding-top:16px}}
+/* layer 1: panes */
+.has-scene .sheet#sheet-a{--sun-x:80%;--spill:rgba(255,250,228,.62);--rim-hi:#fff;--rim-lo:rgba(255,255,255,.34);--fall:rgba(24,58,92,.34)}
+.has-scene .band{--sun-x:60%;--spill:rgba(255,148,92,.24);--rim-hi:rgba(255,206,170,.92);--rim-lo:rgba(255,190,180,.14);--fall:rgba(28,6,34,.62)}
+.has-scene .glass--night{--sun-x:80%;--spill:rgba(150,190,255,.17);--rim-hi:rgba(206,224,255,.8);--rim-lo:rgba(170,196,255,.12);--fall:rgba(0,2,16,.72)}
+[data-theme="dark"].has-scene .sheet#sheet-a{--spill:rgba(255,238,200,.13);--rim-hi:rgba(255,244,220,.8);--rim-lo:rgba(200,220,255,.14);--fall:rgba(0,4,20,.6)}
+.has-scene .sheet#sheet-a,.has-scene .band,.has-scene .glass--night{position:relative;background:radial-gradient(ellipse 720px 480px at var(--sun-x) -64px,var(--spill),transparent),color-mix(in srgb,var(--glass) var(--glass-a),transparent);box-shadow:-16px 32px 64px -32px var(--fall)}
+.has-scene .sheet#sheet-a::after,.has-scene .band::after,.has-scene .glass--night::after,.has-scene .way::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:radial-gradient(ellipse 640px 320px at var(--sun-x) 0,var(--rim-hi),var(--rim-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* layer 2: cards resting on a pane */
+.has-scene .ways{gap:16px}
+.has-scene .way,.has-scene .way:first-child{position:relative;gap:16px;padding:32px 24px 24px;border:0;border-radius:16px;background:linear-gradient(205deg,rgba(190,212,255,.15),rgba(190,212,255,.05) 60%);box-shadow:-8px 16px 32px -16px var(--fall)}
+.has-scene .way::after{--sun-x:100%}
+.has-scene .way .label{margin-top:auto;padding-top:0}
+.has-scene .stops .case .tile,.has-scene .shot__frame,.has-scene .about img{border-radius:16px;box-shadow:-12px 24px 48px -24px var(--fall),inset 0 1px 0 rgba(255,255,255,.22)}
+.has-scene .band .say__proof,.has-scene .say li:hover h3{color:#8BE9FB}
+[data-theme="dark"].has-scene .sheet#sheet-a{--glass-a:88%;--signal-ink:#B4C3FF}
+@media (max-height:480px){.has-scene{--t-hero:48px}}
+/* layer 3: controls */
+.has-scene .motion{border-radius:12px;background:rgba(10,16,56,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),-4px 8px 16px -8px rgba(10,16,56,.5)}
 /* no scene available: the later chapters stand on plain night blue */
 .has-scene:not(.world-on) .sheet ~ .beat,.has-scene:not(.world-on) .contact{background:#0A1038;box-shadow:0 0 0 100vmax #0A1038;clip-path:inset(0 -100vmax)}
 @media (max-width:640px){.motion{bottom:8px}.has-scene .contact::before{background:linear-gradient(180deg,rgba(4,8,30,.76) 0,rgba(4,8,30,.70) 48%,rgba(4,8,30,0) 66%)}.has-scene .hero{padding-top:8px}.has-scene .hero::before{background:linear-gradient(180deg,rgba(240,248,252,.82) 0,rgba(240,248,252,.70) 54%,rgba(240,248,252,0) 74%)}}
-@media (min-width:641px) and (max-height:800px){.has-scene .hero__copy{gap:18px}}
-@media (max-width:380px){.has-scene .hero__copy{gap:18px}.has-scene .hero .btn{padding-inline:18px}.has-scene .hero .cta{gap:10px;flex-wrap:nowrap}}
-@media (max-width:340px){.has-scene .hero .btn,.has-scene .nav .btn{padding-inline:12px;white-space:nowrap}.has-scene .hero .small{padding:8px 10px;margin-inline:-10px;border-radius:12px;background:rgba(240,248,252,.86)}}
+@media (min-width:641px) and (max-height:800px){.has-scene .hero{padding-top:8px}.has-scene .hero__copy{gap:16px}.has-scene{--t-hero:80px}}
+@media (max-width:380px){.has-scene .hero__copy{gap:16px}.has-scene .hero .btn{padding-inline:16px}.has-scene .hero .cta{gap:8px;flex-wrap:nowrap}}
+@media (max-width:340px){.has-scene .hero .btn,.has-scene .nav .btn{padding-inline:12px;white-space:nowrap}.has-scene .hero .small{padding:8px;margin-inline:-8px;border-radius:12px;background:rgba(240,248,252,.86)}}
 @media (max-height:480px){.has-scene .hero{flex-wrap:wrap;padding-bottom:16px}.motion{position:static}}
 @media (prefers-reduced-motion:reduce){#scene{transition:none}}
 @media (prefers-reduced-motion:reduce){#world{transition:none}}
