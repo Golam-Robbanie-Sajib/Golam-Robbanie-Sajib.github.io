@@ -41,9 +41,23 @@ def pack(name, q, qa=70, blur=0, small=.5, shadow=None):
         im.save(f'{D}{name}{tag}.avif', quality=q, subsampling='4:4:4', speed=4); print(name+tag, im.size, os.path.getsize(f'{D}{name}{tag}.avif')//1024, 'KB')
 def shadow():
     a = load('carsh-sky')[..., 3]; b = load('carsh-key')[..., 3]; im = Image.fromarray((np.stack([a, b, a*0], -1)*255).astype(np.uint8), 'RGB').resize((500, 150), Image.LANCZOS); im.save(D+'shadow.avif', quality=60); print('shadow', os.path.getsize(D+'shadow.avif')//1024, 'KB')
-Q = {'clouds': 45, 'far': 45, 'mid': 45, 'coast': 58, 'shore': 48, 'road': 50, 'front': 45, 'car': 70}
-todo = sys.argv[1:] or list(Q)+['shadow']
+def rig():
+    """the platform, and its three loads stacked in one picture: three colour strips, then three light strips"""
+    def two(n):
+        S, K, R, E = [load(f'new-{n}-{p}') for p in ('sky', 'key', 'rim', 'emit')]; a = S[..., 3]; c = lin(S[..., :3]); ratio = (lin(K[..., :3])@LW)/(c@LW+.012)
+        return np.concatenate([np.clip(enc(bleed(c, a)), 0, 1), a[..., None]], -1), np.concatenate([np.sqrt(np.clip(bleed(np.stack([ratio/4, lin(R[..., :3])@LW, lin(E[..., :3])@LW], -1), a), 0, 1)), np.ones(a.shape+(1,))], -1)
+    img = lambda x, sc: (lambda i: i.resize((round(i.width*sc), round(i.height*sc)), Image.LANCZOS))(Image.fromarray((x*255+.5).astype(np.uint8), 'RGBA'))
+    for name, parts, scs, q in (('rig', ['rig'], (1, .625), 68), ('cargo', ['speech', 'net', 'apps'], (.84, .5), 62)):
+        T = [two(n) for n in parts]
+        for tag, sc in zip(('', '-s'), scs):
+            tiles = [img(t[k], sc) for k in (0, 1) for t in T]; im = Image.new('RGBA', (tiles[0].width, tiles[0].height*len(tiles)))
+            for i, x in enumerate(tiles): im.paste(x, (0, i*x.height))
+            im.save(f'{D}{name}{tag}.avif', quality=q, subsampling='4:4:4', speed=4); print(name+tag, im.size, os.path.getsize(f'{D}{name}{tag}.avif')//1024, 'KB')
+    a = load('newsh-sky')[..., 3]; b = load('newsh-key')[..., 3]; im = Image.fromarray((np.stack([a, b, a*0], -1)*255).astype(np.uint8), 'RGB').resize((500, 150), Image.LANCZOS); im.save(D+'shadow.avif', quality=60)
+Q = {'clouds': 45, 'far': 45, 'mid': 45, 'coast': 58, 'shore': 48, 'road': 50, 'front': 45}
+todo = sys.argv[1:] or list(Q)+['rig']
 for n in todo:
-    if n == 'shadow': shadow()
+    if n == 'rig': rig()
+    elif n == 'shadow': shadow()
     elif n == 'clouds' or os.path.exists(O+n+'-rim.png'): pack(n, Q[n], blur=5 if n == 'front' else 0, small={'car': .625, 'coast': .625}.get(n, .5))
     else: print(n, 'not rendered yet')

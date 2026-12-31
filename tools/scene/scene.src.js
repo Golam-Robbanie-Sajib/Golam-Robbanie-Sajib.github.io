@@ -15,7 +15,7 @@ precision highp float;
 out vec4 frag;
 uniform vec2 uRes; uniform float uT, uZoom, uCoast, uMid, uFar, uShore, uRoad, uCloud, uFront, uSpeed, uSpin, uCarX, uLift, uGust;
 uniform vec3 uZen, uMidS, uHor, uKey, uAmb, uRim, uHaze, uSunC; uniform float uLamp, uStars, uHazeK, uExp; uniform vec2 uSun; uniform float uMoon;
-uniform sampler2D tCloud, tFar, tMid, tCoast, tShore, tRoad, tFront, tCar, tShadow;
+uniform sampler2D tCloud, tFar, tMid, tCoast, tShore, tRoad, tFront, tRig, tCargo, tShadow; uniform vec3 uLoad; uniform float uRigW;
 const float YW = .420;                                   /* the waterline, in screen heights from the bottom */
 const vec3 LAMP = vec3(1.55, .92, .42);
 float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -25,6 +25,12 @@ vec4 tap(sampler2D t, vec2 uv, out vec3 d){
   if (uv.y < 0. || uv.y > 1.) { d = vec3(0); return vec4(0); }
   float h = float(textureSize(t, 0).y)*.5, v = clamp(1.-uv.y, .75/h, 1.-.75/h)*.5;
   vec4 c = textureLod(t, vec2(uv.x, v), 0.); d = textureLod(t, vec2(uv.x, v+.5), 0.).rgb; d *= d; c.rgb = lin(c.rgb); return c;
+}
+/* one of the three loads: speech, model, apps. They share one picture. */
+vec4 load(vec2 uv, float k, out vec3 d){
+  if (uv.y < 0. || uv.y > 1. || uv.x < 0. || uv.x > 1.) { d = vec3(0); return vec4(0); }
+  float h = float(textureSize(tCargo, 0).y)/6., v = (k+clamp(1.-uv.y, .75/h, 1.-.75/h))/6.;
+  vec4 c = textureLod(tCargo, vec2(uv.x, v), 0.); d = textureLod(tCargo, vec2(uv.x, v+.5), 0.).rgb; d *= d; c.rgb = lin(c.rgb); return c;
 }
 vec3 lit(vec3 c, vec3 d, float key, float rim, float lamp){ return c*(uAmb+uKey*d.r*4.*key)+uRim*d.g*rim+LAMP*d.b*uLamp*lamp; }
 void over(inout vec3 col, vec3 c, float a){ col = mix(col, c, a); }
@@ -82,25 +88,33 @@ void main(){
     /* lamp heads bloom at night */
     float lx = fract((q.x+uRoad)/4.555*2.)-.5; vec2 lp = vec2(lx*2.2775, q.y-.4495); col += LAMP*uLamp*(.020/(dot(lp, lp)*70.+.03))*.28;
   }
-  /* the car: sun shadow, soft contact shadow, body, turning wheels, lights */
-  float cw = .615; vec2 cu = vec2((q.x-uCarX)/cw+.5, 0.); float gy = .0785; cu.y = (q.y-gy)/(cw*.2375)+.0283;
-  if (cu.x > -.45 && cu.x < 1.5 && cu.y > -.6 && cu.y < 1.1) {
-    vec2 su = vec2((cu.x-.5)*.8+.5, 1.-((cu.y-.0283)*.2375*.8/.3+.253));
+  /* the self-driving platform: shadows, lights on the road, body, turning wheels, and what it carries */
+  const float HA = .475, GV = 0.01267, DECK = 0.33256; float cw = uRigW, gy = .0785; vec2 cu = vec2((q.x-uCarX)/cw+.5, (q.y-gy)/(cw*HA)+GV);
+  if (cu.x > -.45 && cu.x < 1.6 && cu.y > -.5 && cu.y < 1.) {
+    vec2 su = vec2((cu.x-.5)*.8+.5, 1.-((-0.11728)+(cu.y-GV)*HA*.8/.3));
     if (all(greaterThan(su, vec2(0.))) && all(lessThan(su, vec2(1.)))) { vec3 s = texture(tShadow, su).rgb; float kl = dot(uKey, vec3(.33)); col *= 1.-s.r*.78; col *= 1.-s.g*.50*clamp(kl*1.4, 0., 1.)*(1.-s.r); }
-    /* head light on the asphalt */
-    vec2 hb = vec2(cu.x-1.18, (cu.y-.02)*.36); col += col*LAMP*uLamp*5.5*exp(-dot(hb*vec2(3.6, 17.), hb*vec2(3.6, 17.)))*step(.9, cu.x+.2);
-    vec2 rb = vec2(cu.x+.03, (cu.y-.0)*.34); col += vec3(.55, .02, .03)*uLamp*.16*exp(-dot(rb*vec2(8., 18.), rb*vec2(8., 18.)));
-    vec2 uv = cu; vec4 cs = vec4(0); vec3 ds;
+    vec2 hb = vec2(cu.x-1.16, (cu.y-GV)*.72); col += col*LAMP*uLamp*5.5*exp(-dot(hb*vec2(3.6, 17.), hb*vec2(3.6, 17.)))*smoothstep(.92, 1.0, cu.x);
+    vec2 rb = vec2(cu.x+.01, (cu.y-GV)*.72); col += vec3(.55, .02, .03)*uLamp*.16*exp(-dot(rb*vec2(8., 18.), rb*vec2(8., 18.)));
+    float ph = fract((uCarX+uRoad)/4.555*2.)-.5, pass = exp(-pow((ph*2.2775-(cu.x-.5)*cw)*3.4, 2.)); vec4 cs = vec4(0); vec3 ds;
     for (int k = 0; k < 2; k++) {
-      vec2 ce = k == 0 ? vec2(.14758, .28629) : vec2(.77256, .28629); vec2 r = (cu-ce)/vec2(.0625, .2595); float rr = length(r);
+      vec2 ce = vec2(k == 0 ? 0.21395 : 0.78605, 0.13669), sz = vec2(0.06057, 0.06057/HA), r = (cu-ce)/sz; float rr = length(r);
       if (rr < .955) { int N = uSpeed > .6 ? 7 : 1; float arc = clamp(uSpeed*.16, 0., .62); vec4 acc = vec4(0);
-        for (int i = 0; i < 7; i++) { if (i >= N) break; float a = uSpin+(N > 1 ? (float(i)/6.-.5)*arc : 0.); float sa = sin(a), ca = cos(a); vec2 rt = vec2(ca*r.x-sa*r.y, sa*r.x+ca*r.y); vec3 t_; acc += tap(tCar, ce+rt*vec2(.0625, .2595), t_); }
-        cs = acc/float(N); uv = cu; }
+        for (int i = 0; i < 7; i++) { if (i >= N) break; float a = uSpin+(N > 1 ? (float(i)/6.-.5)*arc : 0.); float sa = sin(a), ca = cos(a); vec3 t_; acc += tap(tRig, ce+vec2(ca*r.x-sa*r.y, sa*r.x+ca*r.y)*sz, t_); }
+        cs = acc/float(N); }
     }
-    c = tap(tCar, uv, ds); if (cs.a > 0.) c.rgb = cs.rgb;
-    float ph = fract((uCarX+uRoad)/4.555*2.)-.5; float pass = exp(-pow((ph*2.2775-(cu.x-.5)*cw)*3.4, 2.));
-    vec3 k = c.rgb*(uAmb*(1.12+uLamp*.55)+uKey*ds.r*4.*.36)+uRim*ds.g*1.1; k += c.rgb*LAMP*uLamp*(.10+.95*pass)*(.35+.65*smoothstep(.1, .9, cu.y)); k += (cu.x < .3 ? vec3(1.6, .06, .05)*(.55+.45*step(.5, fract(uT*1.6))) : vec3(1.3, 1.35, 1.5))*ds.b*(.35+uLamp*1.4);
-    over(col, k, c.a);
+    c = tap(tRig, cu, ds); if (cs.a > 0.) c.rgb = cs.rgb;
+    vec3 tint = cu.x < .07 ? vec3(1.6, .06, .05) : cu.x > .93 ? vec3(1.3, 1.35, 1.5) : vec3(.10, .95, 1.25);
+    vec3 k = c.rgb*(uAmb*(1.12+uLamp*.55)+uKey*ds.r*1.44)+uRim*ds.g*1.1+c.rgb*LAMP*uLamp*(.10+.95*pass)*(.35+.65*smoothstep(.1, .6, cu.y))+tint*ds.b*(.35+uLamp*1.4); over(col, k, c.a);
+    /* the load rises out of the deck, and sinks back into it when the next one is due */
+    for (int j = 0; j < 3; j++) {
+      float up = j == 0 ? uLoad.x : j == 1 ? uLoad.y : uLoad.z; if (up < .004 || cu.y < DECK-.075) continue;
+      vec2 v = vec2(cu.x, cu.y+(1.-up)*.70); float base = DECK-(j == 2 ? .03 : .0); if (up < .999 && cu.y < base) continue; float glow_ = 1.;
+      if (j == 0) { float i = floor((v.x-0.14948)/0.04579+.5); float s = .80+.36*abs(sin(uT*2.3+i*1.7)*cos(uT*1.35+i*.83)); s = mix(1., s, step(.001, uT)); v.y = DECK+(v.y-DECK)/s; }
+      if (j == 1) { float w = fract(uT*.42)*1.5-.2; glow_ = .35+3.2*exp(-pow((v.x-(.14+w*.74))*8., 2.)); }
+      if (j == 2) glow_ = .85+.15*sin(uT*2.+v.x*9.);
+      vec3 dc; vec4 g = load(v, float(j), dc); if (g.a < .004) continue;
+      vec3 m = g.rgb*(uAmb*(1.14+uLamp*.9)+uKey*dc.r*1.44)+uRim*dc.g*1.1+g.rgb*LAMP*uLamp*(.08+.8*pass)+(j == 1 ? vec3(.12, .95, 1.25) : vec3(.72, .95, 1.15))*dc.b*glow_*(.30+uLamp*.75); over(col, m, g.a);
+    }
   }
   /* out-of-focus grass right at the lens */
   { float v = (q.y+.030)/.200; if (v < 1.) { float s = sin(uT*1.4+(q.x+uFront)*3.)*uGust*v*v*.012; c = tap(tFront, vec2((q.x+uFront+s)/4.545, max(v, .01)), d); over(col, lit(c.rgb, d, .30, .7, 0.)*.82, c.a); } }
@@ -116,7 +130,7 @@ void main(){
   var U = {}; function u(n) { return U[n] || (U[n] = gl.getUniformLocation(prog, n)); }
 
   /* ---- the pictures ---- */
-  var LAYERS = [["tCloud", "clouds", 1], ["tFar", "far", 2], ["tMid", "mid", 1], ["tCoast", "coast", 2], ["tShore", "shore", 1], ["tRoad", "road", 1], ["tFront", "front", 1], ["tCar", "car", 0], ["tShadow", "shadow", 0]];
+  var LAYERS = [["tCloud", "clouds", 1], ["tFar", "far", 2], ["tMid", "mid", 1], ["tCoast", "coast", 2], ["tShore", "shore", 1], ["tRoad", "road", 1], ["tFront", "front", 1], ["tRig", "rig", 0], ["tCargo", "cargo", 0], ["tShadow", "shadow", 0]];
   var left = LAYERS.length, failed = false;
   LAYERS.forEach(function (l, i) {
     var im = new Image(); im.decoding = "async";
@@ -139,6 +153,7 @@ void main(){
     { zen: [.003, .010, .050], mids: [.008, .036, .105], hor: [.022, .125, .19], key: [.030, .055, .105], amb: [.030, .054, .120], rim: [.12, .20, .34], haze: [.018, .075, .135], sun: [.80, .90, 1.0], pos: [.80, .80], lamp: 1, stars: 1, hz: .55, exp: 1.18, moon: 1 }
   ];
   function mix(a, b, t) { return typeof a === "number" ? a + (b - a) * t : a.map(function (v, i) { return v + (b[i] - v) * t; }); }
+  function step(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   function ease(t) { return t * t * (3 - 2 * t); }
 
   var W = 0, H = 0, asp = 1, zoom = 1, anchors = [0, 1], shows = [], shown = -1, cruise = 0, speed = 0, spin = 0, last = 0, raf = 0, lastRoad = 0, paused = false, clock = 0, sway = 0, lift = 0, night = root.getAttribute("data-theme") === "dark", calm = 0, scale = 1, slow = 0, seen = 0;
@@ -157,10 +172,10 @@ void main(){
     gl.uniform2f(u("uSun"), wide * sx, pos[1] + (tall && !moon && pos[1] > .7 ? .10 * (pos[1] - .7) / .3 : 0)); gl.uniform1f(u("uMoon"), moon); gl.uniform3fv(u("uSunC"), sunC);
     gl.uniform3fv(u("uZen"), g("zen")); gl.uniform3fv(u("uMidS"), g("mids")); gl.uniform3fv(u("uHor"), g("hor")); gl.uniform3fv(u("uKey"), g("key")); gl.uniform3fv(u("uAmb"), g("amb")); gl.uniform3fv(u("uRim"), g("rim")); gl.uniform3fv(u("uHaze"), g("haze"));
     gl.uniform1f(u("uLamp"), g("lamp")); gl.uniform1f(u("uStars"), g("stars")); gl.uniform1f(u("uHazeK"), g("hz")); gl.uniform1f(u("uExp"), g("exp"));
-    var focus = tall ? .5 : .66, carX = wide * (tall ? .5 : .665) + Math.min(.05, speed * .006) + sway, road = p * 46 + cruise;
+    var focus = tall ? .5 : .66, rigW = tall ? Math.min(.66, wide * .98) : .70, carX = wide * (tall ? .5 : .69) + Math.min(.05, speed * .006) + sway, road = p * 46 + cruise;
     gl.uniform1f(u("uCoast"), 1.30 + 4.50 * p - wide * focus - (tall ? .02 : .13) * ease(Math.max(0, (p - .8) / .2))); gl.uniform1f(u("uMid"), 1.1 + p * 1.9); gl.uniform1f(u("uFar"), .15 + p * .8); gl.uniform1f(u("uCloud"), .35 + p * 1.0 + clock * .0045);
     gl.uniform1f(u("uShore"), .72 + p * 13 + cruise * .30); gl.uniform1f(u("uRoad"), road % 4.555); gl.uniform1f(u("uFront"), (p * 88 + cruise * 1.9) % 4.545);
-    gl.uniform1f(u("uSpeed"), speed); gl.uniform1f(u("uSpin"), (road * 13 / .36) % (Math.PI * 2)); gl.uniform1f(u("uCarX"), carX); gl.uniform1f(u("uT"), clock); gl.uniform1f(u("uGust"), 1);
+    gl.uniform1f(u("uSpeed"), speed); gl.uniform1f(u("uSpin"), (road * 13 / .36) % (Math.PI * 2)); gl.uniform1f(u("uCarX"), carX); gl.uniform1f(u("uRigW"), rigW); gl.uniform3f(u("uLoad"), step(.13, .09, p), step(.115, .165, p) * step(.68, .64, p), step(.665, .715, p)); gl.uniform1f(u("uT"), clock); gl.uniform1f(u("uGust"), 1);
     gl.uniform2f(u("uRes"), W, H); gl.uniform1f(u("uZoom"), zoom); gl.uniform1f(u("uLift"), -(tall ? .05 : 0) - lift * ease(Math.max(0, Math.min(1, (p - .86) / .14))));
     gl.drawArrays(gl.TRIANGLES, 0, 3); root.style.setProperty("--world-p", p.toFixed(4)); lastRoad = road;
   }
