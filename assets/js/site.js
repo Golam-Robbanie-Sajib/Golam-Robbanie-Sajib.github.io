@@ -87,47 +87,33 @@
     start();
   }
 
-  /* ---- selected work: one stage, moved by swipe, index, arrows or keys --- */
-  var deck = document.querySelector("[data-deck]");
-  if (deck) {
-    var track = deck.querySelector(".deck__track");
-    var cases = Array.prototype.slice.call(track.children);
-    var dtabs = Array.prototype.slice.call(deck.querySelectorAll(".deck__tab"));
-    var prevBtn = deck.querySelector(".deck__prev"), nextBtn = deck.querySelector(".deck__next"), count = deck.querySelector(".deck__count");
-    var at = -1, queued = false;
-    var leftOf = function (i) { return cases[i].offsetLeft - cases[0].offsetLeft; };
-    var mark = function (i) {
-      if (i === at) return;
-      at = i;
-      dtabs.forEach(function (b, k) { b.setAttribute("aria-current", k === i ? "true" : "false"); });
-      prevBtn.disabled = i === 0;
-      nextBtn.disabled = i === cases.length - 1;
-      count.textContent = (i + 1) + " of " + cases.length;
+  /* ---- the menu: glass once the page moves, and it marks where you are --- */
+  var nav = document.querySelector(".nav");
+  if (nav && root.classList.contains("has-scene")) {
+    var spots = [].slice.call(nav.querySelectorAll('.nav__links a[href^="#"]')).map(function (a) { return [a, document.querySelector(a.getAttribute("href"))]; });
+    var here = function () {
+      nav.classList.toggle("is-stuck", window.scrollY > 24);
+      var line = window.scrollY + window.innerHeight * 0.4, on = null;
+      spots.forEach(function (s) { if (s[1] && s[1].getBoundingClientRect().top + window.scrollY <= line) on = s[0]; });
+      spots.forEach(function (s) { if (s[0] === on) s[0].setAttribute("aria-current", "true"); else s[0].removeAttribute("aria-current"); });
     };
-    var go = function (i) {
-      i = Math.max(0, Math.min(cases.length - 1, i));
-      track.scrollTo({ left: leftOf(i), behavior: reduce.matches ? "auto" : "smooth" });
-    };
-    var nearest = function () {
-      queued = false;
-      var x = track.scrollLeft, best = 0, gap = Infinity;
-      if (x >= track.scrollWidth - track.clientWidth - 2) best = cases.length - 1;      /* hard against the end */
-      else cases.forEach(function (c, k) { var d = Math.abs(leftOf(k) - x); if (d < gap) { gap = d; best = k; } });
-      mark(best);
-    };
-    track.addEventListener("scroll", function () {
-      if (!queued) { queued = true; window.requestAnimationFrame(nearest); }
-    }, { passive: true });
-    dtabs.forEach(function (b, k) { b.addEventListener("click", function () { go(k); }); });
-    prevBtn.addEventListener("click", function () { go(at - 1); });
-    nextBtn.addEventListener("click", function () { go(at + 1); });
-    track.addEventListener("keydown", function (ev) {
-      if (ev.target !== track) return;
-      if (ev.key === "ArrowRight") { ev.preventDefault(); go(at + 1); }
-      else if (ev.key === "ArrowLeft") { ev.preventDefault(); go(at - 1); }
+    window.addEventListener("scroll", here, { passive: true }); window.addEventListener("resize", here); here();
+    /* on phones the theme button moves to the footer, to leave the menu its room */
+    var phone = window.matchMedia("(max-width: 560px)"), end = nav.querySelector(".nav__end"), foot = document.querySelector(".foot");
+    var place = function () { if (!toggle || !foot) return; if (phone.matches) foot.appendChild(toggle); else end.insertBefore(toggle, end.firstChild); };
+    if (phone.addEventListener) phone.addEventListener("change", place);
+    place();
+    /* and the shorter write-ups open on request */
+    var shorts = [].slice.call(document.querySelectorAll(".pairs .case")), slim = window.matchMedia("(max-width: 640px)");
+    shorts.forEach(function (c) {
+      var b = document.createElement("button"), text = c.querySelector(".case__text"), title = c.querySelector("h3");
+      text.id = c.id + "-text"; b.type = "button"; b.className = "more"; b.textContent = "What I did"; b.setAttribute("aria-controls", text.id); b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-label", "What I did: " + title.textContent);
+      b.addEventListener("click", function () { b.setAttribute("aria-expanded", String(c.classList.toggle("is-open"))); });
+      title.insertAdjacentElement("afterend", b);
     });
-    window.addEventListener("resize", nearest);
-    nearest();
+    var fold = function () { shorts.forEach(function (c) { c.classList.toggle("has-more", slim.matches); }); window.dispatchEvent(new Event("resize")); };
+    if (slim.addEventListener) slim.addEventListener("change", fold);
+    fold();
   }
 
   /* ---- footer year ------------------------------------------------------ */

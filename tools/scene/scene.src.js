@@ -141,7 +141,7 @@ void main(){
   function mix(a, b, t) { return typeof a === "number" ? a + (b - a) * t : a.map(function (v, i) { return v + (b[i] - v) * t; }); }
   function ease(t) { return t * t * (3 - 2 * t); }
 
-  var W = 0, H = 0, asp = 1, zoom = 1, anchors = [0, 1], shows = [], shown = -1, cruise = 0, speed = 0, spin = 0, last = 0, raf = 0, lastRoad = 0, paused = false, clock = 0, sway = 0, lift = 0, scale = 1, slow = 0, seen = 0;
+  var W = 0, H = 0, asp = 1, zoom = 1, anchors = [0, 1], shows = [], shown = -1, cruise = 0, speed = 0, spin = 0, last = 0, raf = 0, lastRoad = 0, paused = false, clock = 0, sway = 0, lift = 0, night = root.getAttribute("data-theme") === "dark", calm = 0, scale = 1, slow = 0, seen = 0;
   function target() {
     var y = window.scrollY, n = anchors.length - 1;
     for (var k = 0; k < n; k++) if (y <= anchors[k + 1] || k === n - 1) return Math.max(0, Math.min(1, (k + (y - anchors[k]) / Math.max(1, anchors[k + 1] - anchors[k])) / n));
@@ -149,7 +149,7 @@ void main(){
   }
   function visible() { var y = window.scrollY, h = window.innerHeight; return shows.some(function (s) { return y + h > s[0] && y < s[1]; }); }
   function draw(p) {
-    var f = p * (DAY.length - 1), i = Math.min(DAY.length - 2, Math.floor(f)), t = f - i, A = DAY[i], B = DAY[i + 1], tall = asp < .8;
+    var f = (night ? .90 + .10 * p : p) * (DAY.length - 1), i = Math.min(DAY.length - 2, Math.floor(f)), t = f - i, A = DAY[i], B = DAY[i + 1], tall = asp < .8;
     function g(k, e) { return mix(A[k], B[k], e ? ease(t) : t); }
     /* the moon rises in its own right instead of the sun sliding back up */
     var pos = g("pos"), moon = 0, sunC = g("sun"); if (i === 3) { moon = t > .35 ? 1 : 0; pos = moon ? [.80, .52 + .28 * ease((t - .35) / .65)] : [.60, .33]; var m = moon ? Math.min(1, (t - .35) / .25) : 1 - t / .35; sunC = (moon ? B.sun : A.sun).map(function (v) { return v * m; }); }
@@ -166,7 +166,7 @@ void main(){
   }
   function frame(now) {
     raf = 0; var gap = now - last, dt = Math.min(.05, gap / 1000 || .016); last = now;
-    if (open_ && gap > 4 && gap < 400) { seen++; slow += gap > 26 ? 1 : 0; if (seen >= 45) { if (slow > 26 && scale > .5) { scale *= .78; measure(); } seen = slow = 0; } } var open_ = visible(), still = motion.matches || paused || !open_, goal = target();
+    if (open_ && ++calm > 50 && gap > 4 && gap < 400) { seen++; slow += gap > 26 ? 1 : 0; if (seen >= 45) { if (slow > 26 && scale > .5) { scale *= .78; measure(); } seen = slow = 0; } } var open_ = visible(), still = motion.matches || paused || !open_, goal = target();
     if (veil(open_)) measure();
     if (shown < 0 || motion.matches) shown = goal;
     var before = shown; shown += (goal - shown) * (1 - Math.exp(-dt * 6.5)); if (Math.abs(goal - shown) < .00004) shown = goal;
@@ -190,6 +190,7 @@ void main(){
   }
   var started = false;
   function start() {
+    new MutationObserver(function () { var n = root.getAttribute("data-theme") === "dark"; if (n !== night) { night = n; ask(); } }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     started = true; measure(); shown = target(); draw(shown); root.classList.add("world-on"); ask();
     window.addEventListener("scroll", ask, { passive: true }); window.addEventListener("resize", function () { measure(); if (visible()) draw(shown < 0 ? target() : shown); ask(); });
     document.addEventListener("visibilitychange", ask); if ("ResizeObserver" in window) new ResizeObserver(function () { measure(); ask(); }).observe(document.body);
