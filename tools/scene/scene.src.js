@@ -185,7 +185,7 @@ void main(){
     [].forEach.call(document.querySelectorAll(".hero,.beat,.contact"), function (el) { var r = el.getBoundingClientRect(), y = r.top + window.scrollY; shows.push([y - 160, y + r.height + 160]); }); shows.push([max - 200, max + 9999]);
     var w = canvas.clientWidth, h = canvas.clientHeight; asp = w / h; zoom = asp < .8 ? .86 : asp < 1.25 ? .92 : 1;
     var foot = document.querySelector(".foot"); lift = foot ? Math.min(.2, foot.offsetHeight / h * .92) / zoom : 0;
-    var dpr = Math.min(window.devicePixelRatio || 1, small ? 1.6 : 1.5), cap = Math.sqrt(2.6e6 / Math.max(1, w * h)); dpr = veiled ? .06 : Math.min(dpr, cap) * scale;
+    var dpr = Math.min(window.devicePixelRatio || 1, small ? 1.6 : 1.5), cap = Math.sqrt(2.6e6 / Math.max(1, w * h)); dpr = veiled ? .16 : Math.min(dpr, cap) * scale;
     var nw = Math.round(w * dpr), nh = Math.round(h * dpr); if (nw !== W || nh !== H) { W = canvas.width = nw; H = canvas.height = nh; gl.viewport(0, 0, W, H); }
   }
   var started = false;

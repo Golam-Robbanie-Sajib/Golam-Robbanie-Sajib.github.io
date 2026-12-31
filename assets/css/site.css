@@ -542,6 +542,8 @@ b,strong{font-weight:600}
 .has-scene .band .say__proof,.has-scene .say li:hover h3{color:#8BE9FB}
 [data-theme="dark"].has-scene .sheet#sheet-a{--glass-a:52%;--signal-ink:#B4C3FF;--signal-deep:#DCE4FF}
 @media (max-height:480px){.has-scene{--t-hero:48px}}
+.has-scene .contact :focus-visible,.has-scene .foot :focus-visible{outline-color:#fff}
+.has-scene .hero .small a{color:#1027A6}
 /* layer 3: controls */
 .has-scene .motion{border-radius:12px;background:rgba(10,16,56,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),-4px 8px 16px -8px rgba(10,16,56,.5)}
 /* no scene available: the later chapters stand on plain night blue */
