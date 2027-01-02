@@ -38,7 +38,7 @@ p{text-wrap:pretty}a{color:inherit}ul{list-style:none;padding:0}img,svg{display:
 .lks{display:flex;flex-wrap:wrap;gap:4px 24px}
 
 /* art */
-.art{position:absolute;inset:0;overflow:hidden;background:var(--paper)}.art picture{position:absolute;inset:0}.art .base{width:100%;height:100%;object-fit:cover;object-position:var(--fd)}.art canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .3s}.art canvas.on{opacity:1}
+.art{position:absolute;inset:0;overflow:hidden;background:var(--paper)}.art picture{position:absolute;inset:0}.art .base{width:100%;height:100%;object-fit:cover;object-position:var(--fd)}.art .col{position:absolute;inset:0}.art canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .3s}.art canvas.on{opacity:1}
 .sh polygon,.edge polygon{fill:none;stroke:var(--ink);stroke-width:3;vector-effect:non-scaling-stroke;stroke-linejoin:miter}.edge polygon{stroke-width:6}
 .e-s{display:none}
 

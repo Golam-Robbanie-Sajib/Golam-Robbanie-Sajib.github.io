@@ -10,6 +10,8 @@
       if (v.w && v.pins.length) v.w.ondraw = function (map, p) { var W = art.offsetWidth, H = art.offsetHeight; v.pins.forEach(function (q) { var r = map(q.x, q.y, .4), w = q.w || (q.w = q.e.offsetWidth), h = q.h || (q.h = q.e.offsetHeight), x = Math.max(8, Math.min(W - w - 8, r[0] * W - w / 2)), y = Math.max(8, Math.min(H - h - H * .05, r[1] * H - h / 2)); q.e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; q.e.classList.toggle('in', p > .62 || frozen); }); };
       return v;
     });
+    /* no graphics card: the finished painting spreads from where the sound is, as a plain picture */
+    function paint(v) { if (gl && !(v.w.failed > 1)) return; if (!v.col) { v.col = new Image(); v.col.alt = ''; v.col.className = 'base col'; v.col.decoding = 'async'; v.col.src = window.WAKE_DIR + 'col-' + v.name + '-' + window.WAKE_V + '.webp'; v.art.appendChild(v.col); } var s = SC[v.name], r = (v.p * 190 - 30).toFixed(1), g = 'radial-gradient(circle farthest-side at ' + s.src[0] * 100 + '% ' + s.src[1] * 100 + '%,#000 ' + Math.max(0, r) + '%,transparent ' + Math.max(0, +r + 30) + '%)'; if (v.p > .97) g = 'none'; v.col.style.webkitMaskImage = v.col.style.maskImage = g; v.col.style.opacity = v.p > .02 ? 1 : 0; }
     function still(v) { $$('[data-src]', v.el).forEach(function (i) { i.src = i.dataset.src; i.removeAttribute('data-src'); }); $$('[data-srcset]', v.el).forEach(function (i) { i.srcset = i.dataset.srcset; i.removeAttribute('data-srcset'); }); }
     /* where everything is, measured once and again only when the layout changes */
     function measure() { VH = innerHeight; VW = innerWidth; var y = scrollY; V.forEach(function (v) { var r = v.el.getBoundingClientRect(); v.top = r.top + y; v.h = r.height; v.key = ''; v.pins.forEach(function (q) { q.w = q.h = 0; }); }); DOC = root.scrollHeight - VH; secs = SEC.map(function (s) { return [s, s.el.getBoundingClientRect().top + y]; }); }
@@ -40,7 +42,7 @@
       v.at.forEach(function (o) { o.e.classList.toggle('in', frozen || (o.e.classList.contains('ask') ? p > o.at && p < .56 : p > o.at)); });
     }
     function want(v, now) {
-      if (frozen) return 1; if (v.mode === 'load') { if (!v.w || !v.w.ready) return v.w ? 0 : 1; if (!v.t0) v.t0 = now; return clamp((now - v.t0 - 350) / 2600); }
+      if (frozen) return 1; if (v.mode === 'load') { if (v.w && !v.w.ready && !(v.w.failed > 1)) return 0; if (!v.t0) v.t0 = now; return clamp((now - v.t0 - 350) / 2600); }
       if (v.mode === 'pin') return clamp((Y - v.top) / Math.max(1, v.h - VH)); return clamp((Y + VH * .80 - v.top - v.h * .12) / (VH * .30 + v.h * .36));
     }
     var prev = performance.now(), lastTend = 0, tendY = -1e9, topEl = $('.top'), dir = 0, away = false, peek = false, prog = $('.prog'), turn = Y;
@@ -49,7 +51,7 @@
       V.forEach(function (v) {
         if (v.top + v.h < Y - 60 || v.top > Y + VH + 60) { v.p = want(v, now); v.off = true; return; }
         var g = want(v, now); v.p = frozen || v.off ? g : v.p + (g - v.p) * ease; v.off = false; if (Math.abs(g - v.p) < .0006) v.p = g;
-        var key = v.p.toFixed(4) + VW + VH + frozen; if (key !== v.key) { v.key = key; place(v, v.p); } if (v.w) { v.w.p = v.p; v.w.draw(now); }
+        var key = v.p.toFixed(4) + VW + VH + frozen; if (key !== v.key) { v.key = key; place(v, v.p); paint(v); } if (v.w) { v.w.p = v.p; v.w.draw(now); }
       });
       if (Math.abs(Y - tendY) > 80 || now - lastTend > 900) { tendY = Y; lastTend = now; tend(); }
       if (Y > turn + 10) { dir = 1; turn = Y; } else if (Y < turn - 10) { dir = -1; turn = Y; }
