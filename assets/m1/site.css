@@ -62,7 +62,7 @@ p{text-wrap:pretty}a{color:inherit}ul{list-style:none;padding:0}img,svg{display:
 /* speech */
 .bub{position:absolute;z-index:3;isolation:isolate;width:max-content;max-width:min(280px,58vw);padding:24px 34px 44px;text-align:center;font-weight:700;font-size:clamp(17px,1.5vw,23px);line-height:1.2}
 .bub svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;fill:var(--paper);stroke:var(--ink);stroke-width:3}.bub path{vector-effect:non-scaling-stroke;stroke-linejoin:round}.bub .flip{transform:scaleX(-1)}
-.bub.shout{padding:42px 54px;font-size:clamp(25px,2.8vw,44px);max-width:none}
+.bub.shout{padding:clamp(40px,3.600vw,58px) clamp(50px,5.200vw,84px);font-size:clamp(25px,2.8vw,44px);max-width:none}
 .js .bub[data-at],.js .stage .bub{opacity:0;transform:scale(.72);transform-origin:40% 100%;transition:opacity .14s,transform .34s var(--pop)}.js .bub.in{opacity:1!important;transform:none!important}
 .sfx{position:absolute;z-index:3;font:400 1em/1 Sfx,sans-serif;color:var(--ink);-webkit-text-stroke:.1em var(--paper);paint-order:stroke fill;pointer-events:none;letter-spacing:-.02em;white-space:nowrap}
 .js .sfx[data-at]{opacity:0;scale:.6;transition:opacity .1s,scale .3s var(--pop)}.js .sfx.in{opacity:1;scale:1}
