@@ -17,7 +17,7 @@ p{text-wrap:pretty}a{color:inherit}ul{list-style:none;padding:0}img,svg{display:
 .ic{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;flex:none}
 
 /* top bar: leaves while you read down, returns when you look up */
-.top{position:fixed;inset:0 0 auto;z-index:40;background:#FBFCFFF7;transition:transform .45s var(--ease)}
+.top{position:fixed;inset:0 0 auto;z-index:40;background:#FBFCFFF5;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:transform .45s var(--ease)}
 .top.away{transform:translateY(-101%)}.top:focus-within{transform:none}
 .bar{height:var(--bar);display:flex;align-items:center;gap:24px;padding:0 var(--side)}
 .brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:19px;text-decoration:none}.brand svg{width:26px;height:26px}
